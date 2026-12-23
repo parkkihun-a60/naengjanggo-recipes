@@ -13,8 +13,12 @@ if J.get('learn')!=1:err('learn은 1이어야 합니다')
 if not re.match(r'^20\d\d-\d\d-\d\d$',str(J.get('date'))):err('date 꼴이 틀립니다')
 lines=lambda j:[(p['id'],l) for p in j['packs'] for l in p['raw'].strip().split('\n') if l]
 new=lines(J);old=lines(OLD) if OLD else [];S=set(new)
+# 허락 없는 사용을 금한 채널. 이 묶음의 요리는 뺄 수 있고, 다시 넣을 수는 없다
+OUT={'chefslabo'}
+for x in new:
+    if x[0] in OUT:err('쓰지 않기로 한 채널의 요리입니다: '+x[1].split('|')[0])
 for x in old:
-    if x not in S:err('있던 요리가 사라지거나 바뀌었습니다: '+x[1].split('|')[0])
+    if x not in S and x[0] not in OUT:err('있던 요리가 사라지거나 바뀌었습니다: '+x[1].split('|')[0])
 added=[l for l in new if l not in set(old)]
 changed=OLD is not None and {k:v for k,v in J.items() if k!='date'}!={k:v for k,v in OLD.items() if k!='date'}
 if changed and J['v']!=OLD['v']+1:err(f"v는 {OLD['v']+1}이어야 합니다")

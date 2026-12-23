@@ -45,24 +45,40 @@
    "상태": "두 편 봄"
   },
   {
-   "채널": "CHEF'S LABO",
-   "주소": "https://www.youtube.com/@CHEFSLABO/videos",
-   "묶음": "chefslabo",
-   "양 적힌 곳": "공식 홈페이지 chefslabo.com 레시피 글(양, 보관 기간, 영상 번호)",
-   "상태": "보류. 새 요리를 넣지 않는다. 이용약관 7조와 영상 설명에 레시피를 포함한 내용의 허락 없는 사용을 금한다고 적혀 있음 (2026-12-23 확인)"
-  },
-  {
    "채널": "김종선",
    "주소": "https://www.youtube.com/@Kim_jongsun/shorts",
    "묶음": "kimjs",
    "양 적힌 곳": "더보기는 비어 있음. 자막에서 양념 스푼 수를 말함. 주재료 양은 안 나옴",
    "상태": "두 편 봄"
+  },
+  {
+   "채널": "상지석리 미호댁",
+   "주소": "https://www.youtube.com/@mihonohouse/videos",
+   "묶음": "mihono",
+   "양 적힌 곳": "더보기(최근 영상은 순서까지 있음)",
+   "상태": "일부 봄. 사용 금지 문구 없음(2026-12-23 확인)"
+  },
+  {
+   "채널": "일본요리 레시피 Daifuku",
+   "주소": "https://www.youtube.com/@Daifuku_udon/videos",
+   "묶음": "daifuku",
+   "양 적힌 곳": "더보기(1인분, g으로 적음)",
+   "상태": "일부 봄. 사용 금지 문구 없음(2026-12-23 확인)"
+  },
+  {
+   "채널": "ochikeron",
+   "주소": "https://www.youtube.com/@ochikeron/videos",
+   "묶음": "ochikeron",
+   "양 적힌 곳": "더보기(영어, 순서까지 있음)",
+   "상태": "일부 봄. 사용 금지 문구 없음(2026-12-23 확인)"
   }
  ],
  "빼는 채널": {
   "강레오": "허락 없는 사용을 금한다는 문구",
   "욱셰프": "레시피가 회원 전용",
-  "맛수령": "식당 요리 위주"
+  "맛수령": "식당 요리 위주",
+  "CHEF'S LABO": "이용약관과 영상 설명에 허락 없는 레시피 사용을 금한다는 문구. 넣었던 7가지도 2026-12-23에 뺌",
+  "딸을 위한 레시피": "영상 설명에 레시피까지 저작권 보호를 받는다는 문구"
  },
  "본 영상": {
   "일식예보": {
@@ -82,7 +98,9 @@
     "gSJNQCRqguw",
     "hl4OrQyjEYU",
     "l2jWXEak4es",
-    "IG5W5wbe6x8"
+    "IG5W5wbe6x8",
+    "wxiFAsnFMkM",
+    "s29I29-hILg"
    ],
    "이미 비슷한 요리가 있어 뺌": [
     "zW1fz73mD7o",
@@ -124,25 +142,6 @@
     "Y9dudE5RvMY",
     "s2L4IxL-m8Y",
     "V0TPjUUvwMI"
-   ]
-  },
-  "CHEF'S LABO": {
-   "배움": [
-    "xFUK1DB4vFs",
-    "RsVWGsDUT-o",
-    "TekA6YLyo3s",
-    "qmDOFDtzfNE",
-    "NJj6ixrFQLg",
-    "ePr7los9gAM",
-    "-G8u0RVUiB0"
-   ],
-   "이미 비슷한 요리가 있어 뺌": [
-    "k3WTx0vyXWg",
-    "YuVQouJ6Rc0",
-    "2phtNklW1QQ",
-    "IAvRP95QYrw",
-    "5UCkyf5kemg",
-    "stb0FQvSXAY"
    ]
   },
   "정호영의 오늘도 요리": {
@@ -211,6 +210,54 @@
     "kfGi3rTct8c",
     "j9NXZh0gX3w",
     "hrz2e3vWuDg"
+   ]
+  },
+  "상지석리 미호댁": {
+   "배움": [
+    "9D3ZhqimGBU",
+    "MloOLRHu4mk",
+    "O6zK06D_tAo",
+    "q5pkXjSz4Lo",
+    "iONV1RmlcWk",
+    "XfljI0ODA0w",
+    "DDPZYP839Bk",
+    "3VbB4Ypid0A"
+   ],
+   "이미 비슷한 요리가 있어 뺌": [
+    "b2okPUL3lxI",
+    "bFa35hutRdk",
+    "iNtAQMelxpg",
+    "Te_DTKWcC3o",
+    "JJDwMsvy8Cs"
+   ],
+   "맞지 않아 뺌": [
+    "6vCb-Rr9sIw",
+    "VY4cbqlwORo",
+    "bK45s6WdlWA",
+    "KWXCYHDEqc4",
+    "046twgTE6EE",
+    "zglpVVkW6V0",
+    "FqlXLxcCYek"
+   ],
+   "다음에 볼 것": [
+    "W08nqgfbbnA",
+    "0zVA9YBVYbg",
+    "CnV8vTg-GdM",
+    "4E357_BgWpw",
+    "RVvcX870RFI",
+    "5FDoxrFlwYs",
+    "mTdy_iXOPig",
+    "Hr0X76T6Azs"
+   ]
+  },
+  "일본요리 레시피 Daifuku": {
+   "배움": [
+    "uWf9f7eUVlg"
+   ]
+  },
+  "ochikeron": {
+   "배움": [
+    "EAx4pTCBtW0"
    ]
   }
  }
