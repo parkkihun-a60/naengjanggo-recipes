@@ -1,0 +1,119 @@
+{
+ "설명": "한 번에 한 채널씩, 영상마다 더보기, 댓글, 자막 순서로 보고 기록한다. 채널을 다 보면 다음 채널로 간다.",
+ "지금": "일식예보",
+ "순서": [
+  {
+   "채널": "일식예보",
+   "주소": "https://www.youtube.com/@jpfoodcast/videos",
+   "묶음": "ilsik",
+   "양 적힌 곳": "더보기(보관법도 있음)",
+   "상태": "보는 중"
+  },
+  {
+   "채널": "정호영의 오늘도 요리",
+   "주소": "https://www.youtube.com/@kitchencaden2335/videos",
+   "묶음": "jhy",
+   "양 적힌 곳": "더보기",
+   "상태": "일부 봄"
+  },
+  {
+   "채널": "아하부장",
+   "주소": "https://www.youtube.com/@_johncook8725/videos",
+   "묶음": "aha",
+   "양 적힌 곳": "더보기",
+   "상태": "일부 봄"
+  },
+  {
+   "채널": "백종원",
+   "주소": "https://www.youtube.com/@paik_jongwon/videos",
+   "묶음": "paik",
+   "양 적힌 곳": "더보기",
+   "상태": "일부 봄"
+  },
+  {
+   "채널": "임성근 임짱TV",
+   "주소": "https://www.youtube.com/@IMCHEF00/videos",
+   "묶음": "imjjang",
+   "양 적힌 곳": "더보기",
+   "상태": "일부 봄"
+  },
+  {
+   "채널": "호균식당",
+   "주소": "https://www.youtube.com/@hogyun_chef/videos",
+   "묶음": "hogyun",
+   "양 적힌 곳": "자막(스푼 수를 말로 함)",
+   "상태": "하나 봄"
+  },
+  {
+   "채널": "CHEF'S LABO",
+   "주소": "https://www.youtube.com/@CHEFSLABO/videos",
+   "묶음": "chefslabo",
+   "양 적힌 곳": "아직 모름",
+   "상태": "안 봄"
+  },
+  {
+   "채널": "김종선",
+   "주소": "https://www.youtube.com/@Kim_jongsun/shorts",
+   "묶음": "kimjs",
+   "양 적힌 곳": "더보기가 빈 영상이 있음. 댓글과 자막 확인",
+   "상태": "안 봄"
+  }
+ ],
+ "빼는 채널": {
+  "강레오": "허락 없는 사용을 금한다는 문구",
+  "욱셰프": "레시피가 회원 전용",
+  "맛수령": "식당 요리 위주"
+ },
+ "본 영상": {
+  "일식예보": {
+   "배움": [
+    "EvWVjwiQOAs",
+    "qHaVIuNwHy4",
+    "92FqWyV2SU0",
+    "uey-6c-iBWc",
+    "DS8jg0N0T0U",
+    "ptyF2cmF0XE",
+    "Kk0b3ZiHA9o",
+    "9yEcDccxvZk",
+    "CB65iFGgqhw",
+    "ykcLVUx67tU",
+    "52rgoopp6pU",
+    "jC6Zvp2LHvo",
+    "gSJNQCRqguw",
+    "hl4OrQyjEYU",
+    "l2jWXEak4es",
+    "IG5W5wbe6x8"
+   ],
+   "이미 비슷한 요리가 있어 뺌": [
+    "zW1fz73mD7o",
+    "StdbCaenwL4",
+    "7HOn4X8UO_s",
+    "fp3R2sxMiDM"
+   ],
+   "맞지 않아 뺌": [
+    "Srst8KJvqSk",
+    "w6wxXLwjFUI",
+    "PQQNE2dMh1U"
+   ],
+   "다음에 볼 것": [
+    "TasxT6VsyDg",
+    "UF2Ea95QbHA",
+    "wLfpKYiptTE",
+    "1hl2-uuo4s4",
+    "TjtVAwV6Bl8",
+    "RDW6FUlFR8I",
+    "Huf41JkeL4Q",
+    "OyTTsiumscU",
+    "eevKDPeFpZ8",
+    "Idu8xbzJXkQ",
+    "AhMWr75T-fE",
+    "xCPIw4bCjh8"
+   ]
+  },
+  "호균식당": {
+   "배움": [
+    "vkLKUpaICnM"
+   ]
+  }
+ }
+}
