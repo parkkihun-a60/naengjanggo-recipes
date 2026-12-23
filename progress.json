@@ -1,13 +1,13 @@
 {
  "설명": "한 번에 한 채널씩, 영상마다 더보기, 댓글, 자막 순서로 보고 기록한다. 채널을 다 보면 다음 채널로 간다.",
- "지금": "일식예보",
+ "지금": "아하부장",
  "순서": [
   {
    "채널": "일식예보",
    "주소": "https://www.youtube.com/@jpfoodcast/videos",
    "묶음": "ilsik",
    "양 적힌 곳": "더보기(보관법도 있음)",
-   "상태": "보는 중"
+   "상태": "일부 봄. 남은 것은 다음에 볼 것에 적음"
   },
   {
    "채널": "정호영의 오늘도 요리",
@@ -28,7 +28,7 @@
    "주소": "https://www.youtube.com/@paik_jongwon/videos",
    "묶음": "paik",
    "양 적힌 곳": "더보기",
-   "상태": "일부 봄"
+   "상태": "일부 봄. 기본 요리가 많아 이미 있는 것과 겹침"
   },
   {
    "채널": "임성근 임짱TV",
@@ -42,21 +42,21 @@
    "주소": "https://www.youtube.com/@hogyun_chef/videos",
    "묶음": "hogyun",
    "양 적힌 곳": "자막(스푼 수를 말로 함)",
-   "상태": "하나 봄"
+   "상태": "두 편 봄"
   },
   {
    "채널": "CHEF'S LABO",
    "주소": "https://www.youtube.com/@CHEFSLABO/videos",
    "묶음": "chefslabo",
-   "양 적힌 곳": "아직 모름",
-   "상태": "안 봄"
+   "양 적힌 곳": "공식 홈페이지 chefslabo.com 레시피 글(양, 보관 기간, 영상 번호)",
+   "상태": "일부 봄"
   },
   {
    "채널": "김종선",
    "주소": "https://www.youtube.com/@Kim_jongsun/shorts",
    "묶음": "kimjs",
-   "양 적힌 곳": "더보기가 빈 영상이 있음. 댓글과 자막 확인",
-   "상태": "안 봄"
+   "양 적힌 곳": "더보기는 비어 있음. 자막에서 양념 스푼 수를 말함. 주재료 양은 안 나옴",
+   "상태": "두 편 봄"
   }
  ],
  "빼는 채널": {
@@ -112,7 +112,105 @@
   },
   "호균식당": {
    "배움": [
-    "vkLKUpaICnM"
+    "vkLKUpaICnM",
+    "1IF6vU1TKVE"
+   ],
+   "다음에 볼 것": [
+    "b89Ym-5A6QY",
+    "xBz3S_afba8",
+    "I-Jwoo4yL_4",
+    "fx63ou85H70",
+    "S2xQut8TKVs",
+    "Y9dudE5RvMY",
+    "s2L4IxL-m8Y",
+    "V0TPjUUvwMI"
+   ]
+  },
+  "CHEF'S LABO": {
+   "배움": [
+    "xFUK1DB4vFs",
+    "RsVWGsDUT-o",
+    "TekA6YLyo3s",
+    "qmDOFDtzfNE",
+    "NJj6ixrFQLg",
+    "ePr7los9gAM",
+    "-G8u0RVUiB0"
+   ],
+   "이미 비슷한 요리가 있어 뺌": [
+    "k3WTx0vyXWg",
+    "YuVQouJ6Rc0",
+    "2phtNklW1QQ",
+    "IAvRP95QYrw",
+    "5UCkyf5kemg",
+    "stb0FQvSXAY"
+   ]
+  },
+  "정호영의 오늘도 요리": {
+   "배움": [
+    "IPswH1Tsnao",
+    "81q67YRfOlM",
+    "4wk9YJDn8SE",
+    "FNhCQKrey6Y",
+    "WV91-NxNNDI",
+    "2BvBrecFJS0",
+    "UIfcTFWyxVY"
+   ],
+   "이미 비슷한 요리가 있어 뺌": [
+    "pjsnJXj6eo4",
+    "3SlGinJp_Kc",
+    "q85dpwLkDgQ",
+    "PW04hLy9o0w"
+   ],
+   "다음에 볼 것": [
+    "klFhbUssB60",
+    "XyKLtcJt-Uw",
+    "HqX21YVCd08",
+    "S8HxxFjotJI",
+    "hpYjmlYzX84",
+    "QUQo8Js-ttQ",
+    "XDn85vDO3lY",
+    "UIbWCD9F7IU"
+   ]
+  },
+  "임성근 임짱TV": {
+   "배움": [
+    "7k-KJF58odg"
+   ],
+   "다음에 볼 것": [
+    "xVuWzpapiS0",
+    "zywI5LNNfW0",
+    "FEjql0iM8yk"
+   ]
+  },
+  "김종선": {
+   "배움": [
+    "LXtycUDv-ys",
+    "JYrABfFTvSg"
+   ],
+   "다음에 볼 것": [
+    "eVObldmjLwo",
+    "DxDZL8CGmys",
+    "sA3gq1GcuVo",
+    "Lo_MeaVfkS4",
+    "0yRo7RTc3nc",
+    "MtJ81FN4aFk"
+   ]
+  },
+  "아하부장": {
+   "배움": [
+    "DhS8d_m5Atc"
+   ],
+   "다음에 볼 것": [
+    "AD0XCcZUK7o",
+    "toYOkxNIUn8"
+   ]
+  },
+  "백종원": {
+   "이미 비슷한 요리가 있어 뺌": [
+    "SeUG8iRDE_g",
+    "kfGi3rTct8c",
+    "j9NXZh0gX3w",
+    "hrz2e3vWuDg"
    ]
   }
  }
