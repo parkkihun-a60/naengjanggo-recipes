@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""learn.json 검사기. 통과해야만 올린다. 쓰는 법: python3 check.py (저장소 안에서)"""
+import json,re,subprocess,sys
+E=[];err=E.append
+J=json.load(open('learn.json',encoding='utf-8'));K=json.load(open('known.json',encoding='utf-8'))
+try:OLD=json.loads(subprocess.run(['git','show','origin/main:learn.json'],capture_output=True,text=True,encoding='utf-8',check=True).stdout)
+except Exception:OLD=None;err('origin/main의 learn.json을 읽지 못했습니다. git fetch 뒤 다시 하세요.')
+CATS=['채소','고기','해산물','달걀·유제품','두부·콩','과일','가공·반찬','곡류·면'];NAME=re.compile(r'^[가-힣A-Za-z· ]{1,20}$')
+BAD=[r'(뜨거운|따뜻한|미지근한|끓는|끓인|온수|[3-9]\d ?도|실온|상온|설탕물|소금물).{0,18}(해동|녹이|녹여|녹입|녹는)',r'(해동|녹이|녹여|녹일).{0,18}(뜨거운|따뜻한|미지근|끓는|온수|실온|상온)',r'다시 (얼려|냉동해)도|재냉동해도',r'곰팡이.{0,10}(떼|걷어|도려|긁어).{0,10}(먹|쓰|괜찮)',r'덜 익|반숙|날달걀|생달걀|육회|생간']
+bad=lambda t:any(re.search(b,t) for b in BAD) and not re.search(r'(하지 ?않|말고|마세요|안 ?됩|안 ?돼|금지|피하)',t)
+if set(J)-{'learn','v','date','packs','cats','food','season','care'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care'}))
+if J.get('learn')!=1:err('learn은 1이어야 합니다')
+if not re.match(r'^20\d\d-\d\d-\d\d$',str(J.get('date'))):err('date 꼴이 틀립니다')
+lines=lambda j:[(p['id'],l) for p in j['packs'] for l in p['raw'].strip().split('\n') if l]
+new=lines(J);old=lines(OLD) if OLD else [];S=set(new)
+for x in old:
+    if x not in S:err('있던 요리가 사라지거나 바뀌었습니다: '+x[1].split('|')[0])
+added=[l for l in new if l not in set(old)]
+changed=OLD is not None and {k:v for k,v in J.items() if k!='date'}!={k:v for k,v in OLD.items() if k!='date'}
+if changed and J['v']!=OLD['v']+1:err(f"v는 {OLD['v']+1}이어야 합니다")
+if len(added)>15:err(f'한 번에 15가지까지만 올립니다(지금 {len(added)})')
+food=J.get('food',{});cats=J.get('cats',{});names=set(K['recipes']);seen=set()
+for p in J['packs']:
+    if not re.match(r'^[a-z0-9]{2,20}$',p.get('id','')):err('묶음 id가 틀립니다')
+    if set(p)-{'id','name','style','url','raw'}:err('묶음에 모르는 칸')
+    if p['id']!='study1' and not p.get('name'):err('새 묶음에는 name이 필요합니다')
+for pid,l in new:
+    f=l.split('|');n=f[0]
+    e=lambda m:err(f'[{n}] {m}')
+    if len(f)!=16:e(f'칸이 16개가 아니라 {len(f)}개');continue
+    if not 2<=len(n)<=40 or re.search(r'[<>&"\'`]',l):e('이름 길이나 못 쓰는 글자')
+    if n in names or n in seen:e('이미 있는 요리 이름')
+    seen.add(n)
+    if not re.match(r'^[\w-]{11}$',f[1]):e('유튜브 영상 번호는 11자')
+    elif (pid,l) in added and f[1] in K['videos']:e('이미 쓴 영상')
+    if not re.match(r'^[BSAEP]{1,2}$',f[2]):e('차림은 B S A E P')
+    if f[3] not in ('한','일','양','중','기타'):e('나라 글자')
+    for i,lo,hi,w in((4,3,180,'분'),(5,0,2,'맵기'),(7,0,2,'보관성'),(8,1,12,'인분')):
+        if not(f[i].isdigit() and lo<=int(f[i])<=hi):e(w+' 값')
+    if not re.match(r'^b?l?d?$',f[6]) or not f[6]:e('끼니는 b l d')
+    if f[9] not in('meat','fish','tofu','egg','veg'):e('주재료')
+    if f[10]:
+        m=re.match(r'^(\d)/(\d{1,2})$',f[10])
+        if not m or int(m[1])>4 or int(m[2])>90:e('보관은 냉장일(4까지)/냉동일(90까지)')
+    if f[11] not in('0','1'):e('밥은 0이나 1')
+    I=[x.strip() for x in f[12].split(',')]
+    if not 1<=len(I)<=15:e('재료 수')
+    for x in I:
+        m=re.match(r'^(.+?) ([\d.]+)([^\d\s]+)$',x)
+        if not m or not 0<float(m[2])<=3000:e('재료 꼴: '+x);continue
+        a,u=m[1],m[3]
+        if a in K['ing']:
+            if u not in K['ing'][a].split():e(f'{a}은(는) {K["ing"][a]}로만 적습니다')
+        elif a in food and a in cats:
+            if u!='g' and u!=food[a].get('u'):e(f'{a} 단위')
+        else:e(f'모르는 재료 {a}: known.json 이름으로 바꾸거나 cats와 food에 넣으세요')
+    st=f[14].split('/')
+    if not 3<=len(st)<=8 or any(not 5<=len(s)<=110 for s in st):e('순서는 3~8단계, 한 단계 5~110자')
+    if any(bad(s) for s in st+[f[15]]):e('위험하거나 덜 익히는 말')
+    if len(f[13])>200 or len(f[15])>60:e('양념이나 데우기 말이 깁니다')
+for k,v in cats.items():
+    if not NAME.match(k) or v not in CATS:err('cats: '+k)
+for k,v in food.items():
+    n=v.get('nut')
+    if not NAME.match(k) or not(isinstance(n,list) and len(n)==4 and all(isinstance(x,(int,float)) and 0<=x<=900 for x in n)):err('food nut: '+k);continue
+    if abs(n[0]-(n[1]*4+n[2]*4+n[3]*9))>max(45,n[0]*.35):err(f'food {k}: 100g 열량이 탄수·단백·지방과 안 맞습니다')
+    if not(isinstance(v.get('won'),(int,float)) and 300<=v['won']<=60000 and isinstance(v.get('per'),(int,float)) and 1<=v['per']<=5000 and v.get('pack')):err('food 값(won, per, pack): '+k)
+    if not isinstance(v.get('na',0),(int,float)) or ('u' in v and not v.get('g')):err('food na/u/g: '+k)
+for k,v in J.get('season',{}).items():
+    if not NAME.match(k) or len(k)<2 or not v or any(not isinstance(m,int) or not 1<=m<=12 for m in v):err('season: '+k)
+for c in J.get('care',[]):
+    if not isinstance(c,dict) or not NAME.match(c.get('n','')) or c.get('cat') not in CATS+['양념','음료','간식'] or not isinstance(c.get('d'),int) or not 0<=c['d']<=365 or c.get('p') not in('냉장','실온','냉동') or not 8<=len(c.get('t',''))<=120:err('care: '+str(c)[:60]);continue
+    if bad(c['t']):err('care 위험한 말: '+c['n'])
+    if not re.match(r'^https://',c.get('u','')):err('care 근거 주소(u): '+c['n'])
+if len(J.get('care',[]))>300 or len(json.dumps(J,ensure_ascii=False).encode())>2_500_000:err('파일이 너무 큽니다')
+if re.search(r'\d{3}-\d{3,4}-\d{4}|[\w.]+@[\w.]+\.\w+',json.dumps(J,ensure_ascii=False)):err('전화번호나 메일 같은 것이 들어 있습니다')
+print(f"요리 {len(new)}가지(새로 {len(added)}), 관리법 {len(J.get('care',[]))}가지, v {J['v']}")
+if E:print('\n'.join('✗ '+x for x in E));sys.exit(1)
+print('통과')
