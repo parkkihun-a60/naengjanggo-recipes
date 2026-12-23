@@ -71,6 +71,27 @@
    "묶음": "ochikeron",
    "양 적힌 곳": "더보기(영어, 순서까지 있음)",
    "상태": "일부 봄. 사용 금지 문구 없음(2026-12-23 확인)"
+  },
+  {
+   "채널": "Italian Chef Bruce",
+   "주소": "https://www.youtube.com/@bruce5583/videos",
+   "묶음": "bruce",
+   "양 적힌 곳": "더보기(재료만, 순서 없음)",
+   "상태": "29번부터 끝까지 봄. 1~28번이 남음. 사용 금지 문구 없음(2026-12-23 확인)"
+  },
+  {
+   "채널": "아빠막요리",
+   "주소": "https://www.youtube.com/@아빠막요리/videos",
+   "묶음": "daddycook",
+   "양 적힌 곳": "더보기(재료와 순서)",
+   "상태": "두 편 봄. 사용 금지 문구 없음(2026-12-23 확인)"
+  },
+  {
+   "채널": "피코",
+   "주소": "https://www.youtube.com/@피코/videos",
+   "묶음": "fikko",
+   "양 적힌 곳": "더보기(재료만)",
+   "상태": "한 편 봄. 사용 금지 문구 없음(2026-12-23 확인)"
   }
  ],
  "빼는 채널": {
@@ -221,7 +242,14 @@
     "iONV1RmlcWk",
     "XfljI0ODA0w",
     "DDPZYP839Bk",
-    "3VbB4Ypid0A"
+    "3VbB4Ypid0A",
+    "Hr0X76T6Azs",
+    "0zVA9YBVYbg",
+    "3psIW6ZTCA0",
+    "CnV8vTg-GdM",
+    "4E357_BgWpw",
+    "scMl0la17BE",
+    "W08nqgfbbnA"
    ],
    "이미 비슷한 요리가 있어 뺌": [
     "b2okPUL3lxI",
@@ -240,14 +268,13 @@
     "FqlXLxcCYek"
    ],
    "다음에 볼 것": [
-    "W08nqgfbbnA",
-    "0zVA9YBVYbg",
-    "CnV8vTg-GdM",
-    "4E357_BgWpw",
+    "duIWLHGuDeU",
+    "YayfhZwW7KQ",
+    "kQlaG8E7uYY",
+    "Ns9znr2Hslk",
     "RVvcX870RFI",
     "5FDoxrFlwYs",
-    "mTdy_iXOPig",
-    "Hr0X76T6Azs"
+    "mTdy_iXOPig"
    ]
   },
   "일본요리 레시피 Daifuku": {
@@ -258,6 +285,52 @@
   "ochikeron": {
    "배움": [
     "EAx4pTCBtW0"
+   ]
+  },
+  "Italian Chef Bruce": {
+   "배움": [
+    "npNry1NKQm0",
+    "90rz4oBXmKE",
+    "-_0-btDYU_I",
+    "cxJF-Tme8_0",
+    "S9NmoGIUF7k"
+   ],
+   "맞지 않아 뺌": [
+    "UintfKPtaJE",
+    "28UTq2qi2Uw",
+    "_qhfowc_u7Y",
+    "wQ25viaGfSE",
+    "y0_Qp9GO-6E",
+    "7nbpA0G6MYs",
+    "O5PjZyqVI5E",
+    "4Wd3Gg5l9S0"
+   ],
+   "이미 비슷한 요리가 있어 뺌": [
+    "XttZHbymrO0"
+   ],
+   "다음에 볼 것": [
+    "4LCUKz7U5gI",
+    "BEp-czrIAqM",
+    "JqixWKICcLE",
+    "c41YNZjP-_4",
+    "WkicookhfPM"
+   ]
+  },
+  "아빠막요리": {
+   "배움": [
+    "Uwa7YPCgoZI",
+    "Bnn3puMeE_I"
+   ],
+   "다음에 볼 것": [
+    "rGEDzCdUHkE"
+   ]
+  },
+  "피코": {
+   "배움": [
+    "5V1Ku9a-roA"
+   ],
+   "다음에 볼 것": [
+    "FvEYqcTCDnM"
    ]
   }
  }
