@@ -8,7 +8,7 @@ except Exception:OLD=None;err('origin/main의 learn.json을 읽지 못했습니�
 CATS=['채소','고기','해산물','달걀·유제품','두부·콩','과일','가공·반찬','곡류·면'];NAME=re.compile(r'^[가-힣A-Za-z· ]{1,20}$')
 BAD=[r'(뜨거운|따뜻한|미지근한|끓는|끓인|온수|[3-9]\d ?도|실온|상온|설탕물|소금물).{0,18}(해동|녹이|녹여|녹입|녹는)',r'(해동|녹이|녹여|녹일).{0,18}(뜨거운|따뜻한|미지근|끓는|온수|실온|상온)',r'다시 (얼려|냉동해)도|재냉동해도',r'곰팡이.{0,10}(떼|걷어|도려|긁어).{0,10}(먹|쓰|괜찮)',r'덜 익|반숙|날달걀|생달걀|육회|생간']
 bad=lambda t:any(re.search(b,t) for b in BAD) and not re.search(r'(하지 ?않|말고|마세요|안 ?됩|안 ?돼|금지|피하)',t)
-if set(J)-{'learn','v','date','packs','cats','food','season','care'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care'}))
+if set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app'}))
 if J.get('learn')!=1:err('learn은 1이어야 합니다')
 if not re.match(r'^20\d\d-\d\d-\d\d$',str(J.get('date'))):err('date 꼴이 틀립니다')
 lines=lambda j:[(p['id'],l) for p in j['packs'] for l in p['raw'].strip().split('\n') if l]
@@ -76,6 +76,24 @@ for c in J.get('care',[]):
     if not isinstance(c,dict) or not NAME.match(c.get('n','')) or c.get('cat') not in CATS+['양념','음료','간식'] or not isinstance(c.get('d'),int) or not 0<=c['d']<=365 or c.get('p') not in('냉장','실온','냉동') or not 8<=len(c.get('t',''))<=120:err('care: '+str(c)[:60]);continue
     if bad(c['t']):err('care 위험한 말: '+c['n'])
     if not re.match(r'^https://',c.get('u','')):err('care 근거 주소(u): '+c['n'])
+# 재료 보관표: 이름(#종류)|냉장일|냉동일|고르는 법|보관|상한 표시|상태=일=방법;…|근거 번호
+si=set()
+for l in J.get('ings',[]):
+    f=[x.strip() for x in str(l).split('|')];e=lambda m:err(f'재료표 [{f[0]}] {m}')
+    if len(f)!=8:e('칸은 8개');continue
+    if f[0] in si:e('두 번 나옴')
+    si.add(f[0])
+    if not re.match(r'^[가-힣 ]{1,12}(#[가-힣]{1,6})?$',f[0]) or f[0].split('#')[0] not in K['ing']:e('known.json에 없는 재료')
+    if not re.match(r'^[1-9]\d{0,2}$',f[1]) or not re.match(r'^\d{1,3}$',f[2]):e('날수')
+    if not f[4] or any(len(x)>140 or re.search(r'[<>"]',x) for x in f[3:6]):e('글 길이나 못 쓰는 글자')
+    if bad(f[4]) and '데치' not in f[4]:e('위험한 말')
+    for s in filter(None,f[6].split(';')):
+        if not re.match(r'^[가-힣 ]{1,12}=[1-9]\d?=[^<>"=]{2,60}$',s):e('상태 꼴: '+s)
+    if not re.match(r'^[0-7](,[0-7])*$',f[7]):e('근거 번호(README)')
+    if OLD and any(o.split('|')[0]==f[0] and int(o.split('|')[1])<int(f[1]) for o in OLD.get('ings',[])) and f[7]=='0':e('근거 없이 기한을 늘릴 수 없습니다')
+if 'app' in J:
+    a=J['app']
+    if set(a)!={'v','n','url','t'} or not isinstance(a['v'],int) or not re.match(r'^https://github\.com/parkkihun-a60/naengjanggo-recipes/',a['url']) or len(a['t'])>80:err('app')
 if len(J.get('care',[]))>300 or len(json.dumps(J,ensure_ascii=False).encode())>2_500_000:err('파일이 너무 큽니다')
 if re.search(r'\d{3}-\d{3,4}-\d{4}|[\w.]+@[\w.]+\.\w+',json.dumps(J,ensure_ascii=False)):err('전화번호나 메일 같은 것이 들어 있습니다')
 print(f"요리 {len(new)}가지(새로 {len(added)}), 관리법 {len(J.get('care',[]))}가지, v {J['v']}")
