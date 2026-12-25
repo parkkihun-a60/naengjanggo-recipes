@@ -8,7 +8,7 @@ except Exception:OLD=None;err('origin/main의 learn.json을 읽지 못했습니�
 CATS=['채소','고기','해산물','달걀·유제품','두부·콩','과일','가공·반찬','곡류·면'];NAME=re.compile(r'^[가-힣A-Za-z· ]{1,20}$')
 BAD=[r'(뜨거운|따뜻한|미지근한|끓는|끓인|온수|[3-9]\d ?도|실온|상온|설탕물|소금물).{0,18}(해동|녹이|녹여|녹입|녹는)',r'(해동|녹이|녹여|녹일).{0,18}(뜨거운|따뜻한|미지근|끓는|온수|실온|상온)',r'다시 (얼려|냉동해)도|재냉동해도',r'곰팡이.{0,10}(떼|걷어|도려|긁어).{0,10}(먹|쓰|괜찮)',r'덜 익|반숙|날달걀|생달걀|육회|생간']
 bad=lambda t:any(re.search(b,t) for b in BAD) and not re.search(r'(하지 ?않|말고|마세요|안 ?됩|안 ?돼|금지|피하)',t)
-if set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app'}))
+if set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix'}))
 if J.get('learn')!=1:err('learn은 1이어야 합니다')
 if not re.match(r'^20\d\d-\d\d-\d\d$',str(J.get('date'))):err('date 꼴이 틀립니다')
 # ── 구멍 막기: 재료표, 양념, 순서가 서로 맞는지 (앱의 gate.js와 같은 규칙) ──
@@ -55,15 +55,16 @@ for p in J['packs']:
     if not re.match(r'^[a-z0-9]{2,20}$',p.get('id','')):err('묶음 id가 틀립니다')
     if set(p)-{'id','name','style','url','raw'}:err('묶음에 모르는 칸')
     if p['id']!='study1' and not p.get('name'):err('새 묶음에는 name이 필요합니다')
-for pid,l in new:
+def one(pid,l,isnew,fixed=False):
     f=l.split('|');n=f[0]
     e=lambda m:err(f'[{n}] {m}')
-    if len(f)!=16:e(f'칸이 16개가 아니라 {len(f)}개');continue
+    if len(f)!=16:e(f'칸이 16개가 아니라 {len(f)}개');return
     if not 2<=len(n)<=40 or re.search(r'[<>&"\'`]',l):e('이름 길이나 못 쓰는 글자')
-    if n in names or n in seen:e('이미 있는 요리 이름')
-    seen.add(n)
+    if not fixed:
+        if n in names or n in seen:e('이미 있는 요리 이름')
+        seen.add(n)
     if not re.match(r'^[\w-]{11}$',f[1]):e('유튜브 영상 번호는 11자')
-    elif (pid,l) in added and f[1] in K['videos']:e('이미 쓴 영상')
+    elif isnew and f[1] in K['videos']:e('이미 쓴 영상')
     if not re.match(r'^[BSAEP]{1,2}$',f[2]):e('차림은 B S A E P')
     if f[3] not in ('한','일','양','중','기타'):e('나라 글자')
     for i,lo,hi,w in((4,3,180,'분'),(5,0,2,'맵기'),(7,0,2,'보관성'),(8,1,12,'인분')):
@@ -85,11 +86,35 @@ for pid,l in new:
         elif a in food and a in cats:
             if u!='g' and u!=food[a].get('u'):e(f'{a} 단위')
         else:e(f'모르는 재료 {a}: cats와 food에 넣으세요. 종류만 다르면(푸실리와 스파게티면) known.json 이름을 쓰되 순서에는 영상에 나온 이름을 그대로 적습니다')
-    if (pid,l) in added:hole(f,e)
+    if isnew or fixed:hole(f,e)
     st=f[14].split('/')
     if not 3<=len(st)<=8 or any(not 5<=len(s)<=110 for s in st):e('순서는 3~8단계, 한 단계 5~110자')
     if any(bad(s) for s in st+[f[15]]):e('위험하거나 덜 익히는 말')
     if len(f[13])>200 or len(f[15])>60:e('양념이나 데우기 말이 깁니다')
+for pid,l in new:one(pid,l,(pid,l) in added)
+# ── 영상과 다시 맞춰 보기: ok(맞춰 본 요리), fix(고친 칸) ──
+BASE={'|'.join(l.split('|')[:2]):l for l in open('base.txt',encoding='utf-8').read().strip().split('\n')}
+ALL={**BASE,**{'|'.join(l.split('|')[:2]):l for _,l in new}}
+OKL=J.get('ok',[]);FIX=J.get('fix',{});OOK=(OLD or {}).get('ok',[]);OFX=(OLD or {}).get('fix',{})
+if not isinstance(OKL,list) or len(OKL)!=len(set(OKL)):err('ok는 겹치지 않는 목록이어야 합니다')
+for k in OKL:
+    if k not in ALL:err('ok에 모르는 요리: '+str(k))
+for k in OOK:
+    if k not in OKL:err('맞춰 본 기록은 지우지 않습니다: '+k)
+for k,v in FIX.items():
+    if k not in ALL or not isinstance(v,dict) or not v:err('fix에 모르는 요리: '+k);continue
+    if k not in OKL:err('고친 요리는 ok에도 적습니다: '+k)
+    c=ALL[k].split('|')
+    for i,t in v.items():
+        if i not in('4','5','8','10','12','13','14','15') or not isinstance(t,str) or '|' in t:err('fix 칸 번호나 글: '+k)
+        else:c[int(i)]=t
+    if OFX.get(k)!=v:one('fix','|'.join(c),False,True)
+for k in OFX:
+    if k not in FIX:err('고친 기록은 지우지 않습니다: '+k)
+# 새 요리는 영상 설명과 자막을 끝까지 읽은 것만 올린다
+if len(OOK) or OKL:
+    for pid,l in added:
+        if '|'.join(l.split('|')[:2]) not in OKL:err('['+l.split('|')[0]+'] 영상을 끝까지 읽고 맞춰 본 뒤 ok에 적어야 올릴 수 있습니다')
 for k,v in cats.items():
     if not NAME.match(k) or v not in CATS:err('cats: '+k)
 for k,v in food.items():
