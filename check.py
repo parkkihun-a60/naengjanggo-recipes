@@ -8,7 +8,7 @@ except Exception:OLD=None;err('origin/main의 learn.json을 읽지 못했습니�
 CATS=['채소','고기','해산물','달걀·유제품','두부·콩','과일','가공·반찬','곡류·면'];NAME=re.compile(r'^[가-힣A-Za-z· ]{1,20}$')
 BAD=[r'(뜨거운|따뜻한|미지근한|끓는|끓인|온수|[3-9]\d ?도|실온|상온|설탕물|소금물).{0,18}(해동|녹이|녹여|녹입|녹는)',r'(해동|녹이|녹여|녹일).{0,18}(뜨거운|따뜻한|미지근|끓는|온수|실온|상온)',r'다시 (얼려|냉동해)도|재냉동해도',r'곰팡이.{0,10}(떼|걷어|도려|긁어).{0,10}(먹|쓰|괜찮)',r'덜 익|반숙|날달걀|생달걀|육회|생간']
 bad=lambda t:any(re.search(b,t) for b in BAD) and not re.search(r'(하지 ?않|말고|마세요|안 ?됩|안 ?돼|금지|피하)',t)
-if set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix'}))
+if set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix','tips'}:err('모르는 칸: '+str(set(J)-{'learn','v','date','packs','cats','food','season','care','ings','app','ok','fix','tips'}))
 if J.get('learn')!=1:err('learn은 1이어야 합니다')
 if not re.match(r'^20\d\d-\d\d-\d\d$',str(J.get('date'))):err('date 꼴이 틀립니다')
 # ── 구멍 막기: 재료표, 양념, 순서가 서로 맞는지 (앱의 gate.js와 같은 규칙) ──
@@ -147,6 +147,14 @@ for l in J.get('ings',[]):
 if 'app' in J:
     a=J['app']
     if set(a)!={'v','n','url','t'} or not isinstance(a['v'],int) or not re.match(r'^https://github\.com/parkkihun-a60/naengjanggo-recipes/',a['url']) or len(a['t'])>80:err('app')
+tn=set()
+for l in J.get('tips',[]):   # 재료|방법=설명;방법=설명|요령;요령|유튜브 검색말
+    f=l.split('|') if isinstance(l,str) else []
+    if len(f)!=4 or not re.match(r'^[가-힣 ]{1,12}$',f[0]) or len(l)>900 or re.search(r'[<>`]',l) or not all('=' in x for x in f[1].split(';')) or not f[2] or not f[3]:err('tips 모양: '+str(l)[:40]);continue
+    if f[0] in tn:err('tips 겹침: '+f[0])
+    tn.add(f[0])
+    if bad(l):err('tips 위험한 말: '+f[0])
+if len(J.get('tips',[]))>300:err('tips가 너무 많습니다')
 if len(J.get('care',[]))>300 or len(json.dumps(J,ensure_ascii=False).encode())>2_500_000:err('파일이 너무 큽니다')
 if re.search(r'\d{3}-\d{3,4}-\d{4}|[\w.]+@[\w.]+\.\w+',json.dumps(J,ensure_ascii=False)):err('전화번호나 메일 같은 것이 들어 있습니다')
 print(f"요리 {len(new)}가지(새로 {len(added)}), 관리법 {len(J.get('care',[]))}가지, v {J['v']}")
