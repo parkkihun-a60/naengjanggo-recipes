@@ -119,7 +119,7 @@ const freeRun=d=>{let a=d,b=d;for(let i=0;i<6&&dayType(addDays(a,-1))==="we";i++
 const FREEN=4,weN=(set,c)=>isFree(set,c)?Math.max(FREEN,set.we.n):set.we.n;
 // 여유 있는 날에 더 쳐 주는 점수: 공들이는 요리, 얼려 두기 좋은 요리
 const freeScore=(r,role,far)=>role==="A"||role==="E"&&!far?0:Math.max(-1.5,Math.min(3.2,(r.t-25)/12))+(far&&r.pr===2?.5:0);
-const inTime=(r,set,c)=>{const m=isFree(set,c)?0:set[dayType(c)].max;return !m||lvTime(r,cookLv(set,dayType(c)))<=m};          // 만드는 날의 시간 한도
+const inTime=(r,set,c)=>{const m=isFree(set,c)?0:set[dayType(c)].max;return !m||dayT(r,set,cookLv(set,dayType(c)))<=m};          // 만드는 날의 시간 한도
 // 참고하는 유튜버의 요리를 얼마나 자주 넣을지: 2 자주, 1 가끔, 0 쉬기
 // 유튜버가 여럿이면 몫을 나눠 갖는다. 모두 합쳐 다섯에 넷까지만 채우고 나머지는 기본 요리로 둔다
 let CH=[],CHK=1;const setChans=a=>{CH=a||[];const t=CH.reduce((s,c)=>s+(c.w===2?.5:c.w===1?.2:0),0);CHK=t>.8?.8/t:1};
@@ -299,16 +299,16 @@ function fillPlan(plan,set,F,recs,now,seed){
   for(const b of B)if(b.keepF+b.keepZ&&prepDay(set,b.c))extra[b.c]=(extra[b.c]||0)+1;
   const HK=heldKin(plan,set,F,now),okR={};   // 역할별로 미리 나눠 둔 요리
   const pick=(role,c,d,test,m)=>{
-    const i=ctx.i=diff(c,now),T=r=>c!==d||role==="A"||inTime(r,set,c)||(r.own||isFav(r,set))&&role==="P"||isFav(r,set)&&lvTime(r,cookLv(set,dayType(c)))<=set[dayType(c)].max+10,C=r=>set.cui.includes(r.cu)||r.own;
+    const i=ctx.i=diff(c,now),T=r=>c!==d||role==="A"||inTime(r,set,c)||(r.own||isFav(r,set))&&role==="P"||isFav(r,set)&&dayT(r,set,cookLv(set,dayType(c)))<=set[dayType(c)].max+10,C=r=>set.cui.includes(r.cu)||r.own;
     const lv=cookLv(set,dayType(c));
     let fit=(okR[role]=okR[role]||ok.filter(r=>r.ro.includes(role))).filter(r=>inSeason(r,c)&&heatOf(r)<=cap&&!outBan(plan,r,c,F)&&!(TB.k&&WNO1(r,TB.k))&&r.ro.includes(role)&&(!m||r.m.includes(m))&&test(r)&&(lvOK(r,lv)||isFav(r,set)));   // 그날 요리하는 사람이 할 만한 것만
     if(shopOf(set).length){const a=fit.filter(r=>r.ing.every(([n])=>holds(n,set,F,c,now,c===d?m:"",r)<2));if(a.length>3)fit=a}   // 한 번에 사 둔 재료로 그날까지 되는 것만
     {const a=fit.filter(r=>!heldAt(HK,r.n,d));if(a.length)fit=a}   // 만들어 둔 것과 같은 음식은 새로 만들지 않는다
     let pool=[];
     // 초보·초중은 시간을 길게 잡으니, 같은 것을 되풀이하기보다 한도를 8분까지 넘긴다
-    const mx=set[dayType(c)].max,T8=r=>lvTime(r,lv)<=mx+8&&C(r),slow=lv&&lv<3&&mx&&c===d;
+    const mx=set[dayType(c)].max,T8=r=>dayT(r,set,lv)<=mx+8&&C(r),slow=lv&&lv<3&&mx&&c===d;
     for(const g of GAP[role])for(const f of [r=>T(r)&&C(r),...(slow?[T8]:[]),T])if(!pool.length)pool=fit.filter(r=>f(r)&&gapOf(ctx,r.n,i)>=(isFav(r,set)?Math.min(g,FGAP[role]):g));
-    const nx=c===d&&mx&&!isFree(set,c)&&pool.length<30?new Set(fit.filter(r=>!T(r)&&C(r)&&lvTime(r,lv)<=mx+5&&gapOf(ctx,r.n,i)>=GAP[role][0])):null;if(nx?.size&&pool.length)pool=pool.concat([...nx]);
+    const nx=c===d&&mx&&!isFree(set,c)&&pool.length<30?new Set(fit.filter(r=>!T(r)&&C(r)&&dayT(r,set,lv)<=mx+5&&gapOf(ctx,r.n,i)>=GAP[role][0])):null;if(nx?.size&&pool.length)pool=pool.concat([...nx]);
     if(!pool.length)pool=fit.filter(T);if(!pool.length&&role!=="P")pool=fit.filter(r=>r.t<=20);
     if(TB.k){let a=pool.filter(seat);if(a.length<3){const b=fit.filter(r=>T(r)&&C(r)&&seat(r)&&gapOf(ctx,r.n,i)>=(GAP[role][2]||1));if(b.length>a.length)a=b}if(a.length)pool=a;else pool=pool.filter(r=>!TB.L.some(o=>mixBad(r,o)));if(m==="b"&&c===d&&mtOf(set,TB.k)){const v=mtOf(set,TB.k),b=pool.filter(r=>trait(r).hand<=v&&trait(r).all<=v*2);if(b.length)pool=b;else{const z=fit.filter(r=>seat(r)&&trait(r).hand<=v&&trait(r).all<=v*2&&gapOf(ctx,r.n,i)>=2);if(z.length)pool=z}}}
     const LS=[];for(const r of pool){const s=scoreRec(r,c,ctx,set,F,rand,role,m)-(TB.k?tablePen(r,TB.L,TB.near,set,TB.k,TB.t,c===d):0)+(isFree(set,c)&&m!=="b"?freeScore(r,role,c!==d):0)+(TB.k?WPT(r,TB.k):0)-seaPen(r,set,F)-(nx?.has(r)?1:0);LS.push([r,s])}
@@ -319,7 +319,7 @@ function fillPlan(plan,set,F,recs,now,seed){
   const prepDays=d=>{const a=[];for(let i=1;i<=7;i++){const c=addDays(d,-i);if(c<now)break;if(prepDay(set,c))a.push(c);else if(a.length)break}return a};
   // 주말에 미리 만들기: 가까운 날부터, 하루 가짓수와 음식 기한을 지키며
   const prep=(role,d,test,m)=>{for(const c of prepDays(d)){if((extra[c]||0)>=weN(set,c))continue;const r=pick(role,c,d,x=>!!keep(x,diff(d,c),set)&&test(x),m);if(r&&keep(r,diff(d,c),set)&&!B.some(b=>b.r===r.n&&b.c===c))return cook(r,c,d,role)}return null};
-  const long=x=>isFav(x,set)&&x.pr>0&&set.wd.max&&lvTime(x,cookLv(set,"wd"))>set.wd.max+10;
+  const long=x=>isFav(x,set)&&x.pr>0&&set.wd.max&&dayT(x,set,cookLv(set,"wd"))>set.wd.max+10;
   const favPrep=(role,d,test,m)=>set.fav?.length&&dayType(d)==="wd"?prep(role,d,x=>long(x)&&gapOf(ctx,x.n,ctx.i)>=FGAP[role]&&test(x),m):null;
   const have=(role,d,max,m)=>B.filter(b=>b.rec.h<=cap&&b.rec.ro.includes(role)&&b.c<d&&b.ds.length<max&&!b.ds.includes(d)&&b.ds.every(x=>x<d)&&(!m||b.rec.m.includes(m))&&allowed(b.rec,set)&&seat(b.rec)&&!(role==="B"&&heavyB(b.rec))&&!(b.c<now&&!plan.cooked[b.key])&&stOf(b.rec,b.c,d,set)).sort((a,b)=>a.c<b.c?-1:1);
   const heavyB=r=>TB.k&&MEAL(TB.k)==="b"&&TB.t==="T"&&r?.ing&&tkOver([...TB.L.filter(x=>x!==r),r],"b",1.3)>0;

@@ -47,7 +47,7 @@ const AGTOOL={
   time:["끼니마다 요리에 쓸 시간 {m:\"b|l|d\", min:분(0이면 넉넉히)}",o=>{if(!/^[bld]$/.test(o.m))return {no:"어느 끼니인지 모르겠습니다"};const v=Math.max(0,Math.min(180,Math.round(+o.min||0)));S.set.mt={...MTD,...S.set.mt,[o.m]:v};return `${MEALS[o.m]} 요리 시간을 ${v?v+"분":"넉넉하게"} 맞췄습니다`},1],
   size:["온 집 요리 양 {v:\"적게|보통|많이\"}",o=>{const v={"적게":.85,"보통":1,"많이":1.15}[o.v];if(!v)return {no:"양을 모르겠습니다"};if(v===1)delete S.set.por;else S.set.por=v;return `요리 양을 ${o.v} 맞췄습니다`}],
   open:["화면 열기 {to:\"식단|냉장고|장보기|레시피|설정\"} 또는 요리법 열기 {recipe:요리 이름}",o=>{const r=o.recipe&&(recOf(o.recipe)||seekDish(o.recipe)[0]);if(r){agOpen=()=>openCook(r.n);return `${r.n} 만드는 법을 엽니다`}const i=["식단","냉장고","장보기","레시피","설정"].indexOf(o.to);if(i<0)return {no:"열 화면을 모르겠습니다"};agOpen=()=>{closeSheet();goTab(i)};return `${o.to} 화면을 엽니다`}],
-  find:["요리 찾기(고치지 않음). 결과를 보고 다시 정한다 {use:[재료], word:\"이름에 든 말\", home:true면 집에 있는 재료로 되는 것만}",o=>{const I=(o.use||[]).map(agId).filter(Boolean),hc=o.home?homeCan(today()):null;return "찾은 요리: "+(recs().filter(r=>r.ro&&!r.q&&allowed(r,S.set)&&I.every(x=>wHit({v:x},r))&&(!o.word||r.n.includes(o.word))&&(!hc||hc(r))).sort((a,b)=>learned(b)-learned(a)).slice(0,20).map(r=>`${r.n}(${r.t}분)`).join(", ")||"없음")}]
+  find:["요리 찾기(고치지 않음). 결과를 보고 다시 정한다 {use:[재료], word:\"이름에 든 말\", home:true면 집에 있는 재료로 되는 것만}",o=>{const I=(o.use||[]).map(agId).filter(Boolean),hc=o.home?homeCan(today()):null;return "찾은 요리: "+(recs().filter(r=>r.ro&&!r.q&&allowed(r,S.set)&&I.every(x=>wHit({v:x},r))&&(!o.word||r.n.includes(o.word))&&(!hc||hc(r))).sort((a,b)=>learned(b)-learned(a)).slice(0,20).map(r=>`${r.n}(${tTxt(r)})`).join(", ")||"없음")}]
 };
 let agOpen=null,agHate=[];
 // ───── 열쇠 없이도 바로 알아듣는 말 ─────

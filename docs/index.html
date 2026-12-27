@@ -103,6 +103,7 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
   <div id="wishbar"></div>
   <div class="card" id="askc" hidden></div>
   <div class="card todo" id="todo" hidden></div>
+  <div class="card" id="duec" hidden></div>
   <div class="col" id="dayview"></div>
   <details><summary>식단 다시 짜기</summary><div class="col" style="margin-top:10px">
     <button data-act="regen">지금 재료에 맞춰 식단 새로 짜기</button><p class="note">칼로리와 영양소는 재료 양으로 계산한 대략값이라 조리법과 먹는 양에 따라 달라집니다. 먹는 양은 나이별 하루 필요 열량에 맞춰 나눕니다.</p></div></details>
@@ -128,11 +129,11 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 .risk{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}.risk:first-of-type{border-top:0;padding-top:0}
 </style>
 <section class="panel" id="p-fridge" aria-label="냉장고">
+  <div class="card" id="risk" hidden></div>
   <div class="col" id="orders2"></div>
   <div id="camhero"></div>
   <div id="fview"></div>
   <div class="col" id="shelves"></div>
-  <div class="card" id="risk" hidden></div>
   <button data-act="know">재료 사전: 영양, 고르는 법, 보관법</button>
   <p class="note">문을 누르면 그 칸이 열립니다. 포장에 적힌 날짜와 실제 냄새·상태가 우선입니다.</p>
 </section>
@@ -200,6 +201,8 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
   <div class="row"><h2 class="grow">메뉴 고르기</h2></div>
   <p class="note">즐겨찾기는 식단에 더 자주 넣고, 거르기는 아예 뺍니다. 요리 이름을 누르면 따라하기가 열립니다.</p>
   <input class="field" id="rec-q" placeholder="요리나 재료 이름으로 찾기" autocomplete="off" aria-label="요리 찾기">
+  <p class="note" style="margin:0">걸리는 시간</p>
+  <div class="seg" id="rectime"></div>
   <p class="note" style="margin:0">조리 방식</p>
   <div class="seg" id="recway"></div>
   <p class="note" style="margin:0">종류</p>
@@ -258,7 +261,8 @@ button{border-radius:12px}.primary{font-family:var(--body)}#sheet button.primary
 .pill{border:0;background:color-mix(in srgb,currentColor 13%,transparent);padding:2px 10px}
 .todo{border:0;background:color-mix(in srgb,var(--pick) 26%,var(--surface))}.todo li{margin:4px 0}.card.todo button.mini,.card.todo button{background:var(--surface)!important}
 .tips{border-left:0;background:var(--soft);border-radius:12px;padding:10px 12px}
-.chip{background:var(--soft);border-color:transparent}.panel>.chips .chip:not(.on),.panel>.row .chip:not(.on),.seg .chip:not(.on),#recfilter .chip:not(.on),#recway .chip:not(.on){background:var(--surface)}
+.chip{background:var(--soft);border-color:transparent}.panel>.chips .chip:not(.on),.panel>.row .chip:not(.on),.seg .chip:not(.on),#recfilter .chip:not(.on),#recway .chip:not(.on),#rectime .chip:not(.on){background:var(--surface)}
+.tbox{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.tbar{flex:0 0 100%;display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden}.tleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.tleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.tbox p{flex:0 0 100%;margin:0}
 .dayb{border:0;background:none;width:50px;border-radius:16px;padding:7px 0}.dayb b{font-size:21px}.dayb.on{background:var(--pick);color:var(--pick-ink)}.dayb i{color:var(--warn)}
 /* 상차림 */
 .meal h3{font-size:22px}.table{background:var(--table);border-radius:22px;padding:16px 8px 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 2px}

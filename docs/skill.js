@@ -20,7 +20,10 @@ function level(r){
 }
 // 그날 요리하는 사람의 솜씨. 0은 안 고름(모든 요리)
 const cookLv=(set,wk)=>+set[wk]?.lv||0;
-const lvTime=(r,lv)=>Math.round(r.t*(LVK[lv]||1));
+// 솜씨가 서툴면 손이 가는 시간만 늘어난다. 끓는 시간은 누가 해도 같다
+const lvTime=(r,lv)=>{const o=typeof timeOf==="function"&&r.steps?timeOf(r):null;return o?Math.round(o.hand*(LVK[lv]||1))+o.wait:Math.round(r.t*(LVK[lv]||1))};
+// 하루에 쓸 시간과 견줄 값: 모두 걸리는 시간, 또는 손이 가는 시간만(set.tby)
+const dayT=(r,set,lv)=>set.tby&&typeof timeOf==="function"&&r.steps?Math.round(timeOf(r).hand*(LVK[lv]||1)):lvTime(r,lv);
 const lvOK=(r,lv)=>!lv||level(r)<=lv;
 // 솜씨가 좋을수록 손이 가는 요리를 조금 더 고른다
 const lvScore=(r,lv)=>lv===5?[0,-1,-.3,.8,2,2.5][level(r)]:lv===4?[0,-.6,0,.8,1.5,0][level(r)]:0;
@@ -31,4 +34,4 @@ function helpOf(step,r){
   if(/익힌|익을|굽는|구워|볶는|볶아|끓인|찐다/.test(step)&&(r.ing||[]).some(([n])=>/닭고기|돼지고기|다짐육|오리/.test(n)))a.push("고기는 가장 두꺼운 곳을 잘라 분홍빛이 없고 맑은 육즙이 나올 때까지");
   return a;
 }
-if(typeof module!=="undefined")module.exports={LFIX,LV,LVT,LVK,level,cookLv,lvTime,lvOK,lvScore,WORDS,helpOf};
+if(typeof module!=="undefined")module.exports={LFIX,LV,LVT,LVK,level,cookLv,lvTime,dayT,lvOK,lvScore,WORDS,helpOf};

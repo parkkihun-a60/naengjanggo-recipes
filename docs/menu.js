@@ -11,13 +11,52 @@ function trait(r){
   for(const [re,g] of [[/두부/,"두부·콩"],[/달걀|계란|프리타타|오믈렛|수란/,"달걀"],[/버섯|양송이|팽이|느타리|표고/,"버섯"],[/감자/,"감자"],[/고구마/,"고구마"],[/김치|배추|봄동/,"배추"],[/어묵/,"어묵"]])if(re.test(n))G.add(g);
   const k=/조림|장조림|졸임/.test(n)?"조림":/찌개|국$|국밥|탕$|전골|수프|스튜|죽$|나베|미즈타키|샤부|스키야키/.test(n)?"국물":/찜$|찜 |찜닭/.test(n)?"찜":/전$|부침|동그랑땡|오코노미/.test(n)?"부침":/무침|나물|겉절이|생채|냉채|샐러드|김치$/.test(n)?"무침":/튀김|강정|탕수|가스|카츠|가라아게|깐풍/.test(n)?"튀김":/구이|구운|로스트|스테이크|데리야키/.test(n)?"구이":/볶음밥|덮밥|비빔밥|밥$|김밥|버거|샌드위치|토스트|국수|면$|파스타|스파게티|우동|피자|타코/.test(n)?"한그릇":/볶|제육|불고기|두루치기|잡채/.test(n)?"볶음":/조린다|조려|졸인/.test(st)?"조림":/볶/.test(st)?"볶음":/굽는다|굽고|구워/.test(st)?"구이":/무친|버무/.test(st)?"무침":"기타";
   const s=r.s||"",f=/고추장|고춧가루|두반장/.test(s)&&r.h>0?"매콤":/크림|우유|치즈/.test((r.ing||[]).map(x=>x[0]).join())&&r.cu==="양"?"크림":/된장|청국장/.test(s)?"된장":/간장|굴소스/.test(s)?"간장":"순한";
-  // 손을 놓고 기다리는 시간(끓이기, 굽기, 재우기, 불리기)은 따로 센다
-  let w=0;for(const t of R0)for(const m of t.matchAll(/(\d+)(?:~(\d+))?(분|시간)/g)){const x=(m[2]?(+m[1]+ +m[2])/2:+m[1])*(m[3]==="시간"?60:1);if(x>=7&&/끓|삶|찐|찌|굽|구|재우|재운|불리|불린|뜸|두었|둔다|식|조리|조린|졸|익/.test(t))w+=x-2}
-  const all=r.t||20,hand0=Math.max(Math.min(all,5),Math.round((all-Math.min(w,all*.75))/1));
-  // 밥솥, 오븐처럼 넣어 두고 기다리는 요리는 손질하는 시간만 센다
-  const wy=typeof WAYSET!=="undefined"&&{rice:16,oven:18,air:14,mw:10}[WAYSET[n]],hand=wy?Math.min(hand0,wy):hand0;
+  // 손이 가는 시간과 다 걸리는 시간은 timeOf가 순서 글에서 센다
+  const {hand,all}=timeOf(r);
   o={g:[...G],k,f,hand,all};menuM.set(r,o);return o;
 }
+// 요리 시간을 셋으로: 손질(썰고 재고 섞기) · 불 앞(지켜보며 볶고 굽기) · 기다림(끓이거나 굽거나 재우며 손을 놓는 시간). 미리(pre)는 한 시간 넘게 불리거나 재우는 시간이라 따로 둔다
+const tmM=new WeakMap();
+function tmParse(t){const o=[];for(const m of t.matchAll(/(?:(\d+(?:\.\d+)?)\s*[~∼-]\s*)?(\d+(?:\.\d+)?)\s*(분|시간|초)(\s*반)?(?!\s*(?:전|안에|이내|마다|간격|의|에서|이나|뒤|후|으로 맞))/g)){const a=+(m[1]||m[2]),b=+m[2],k=m[3]==="시간"?60:m[3]==="초"?1/60:1;o.push({m:((a+b)/2+(m[4]?.5:0))*k,i:m.index})}return o}
+const TOFF=/재우|재운|재워|불리|불린|불려|담가|담근|담갔|절이|절인|절여|해감|숙성|식히|식혀|식힌|굳히|굳힌|발효|냉장고|냉장실|냉동실|냉동고|두었|두었다가|둔다|둬|물기를 빼|밭쳐/;
+const THAND=/볶|저으|저어|젓는|뒤집|앞뒤|굴려|굴리|부치|부친|지지|지진|튀기|튀긴|데치|데친|데쳐|반죽|치댄|치대|버무|무친|끼얹/;
+const TWAIT=/끓|삶|찌|찐|쪄|졸|조리|조린|고아|뜸|오븐|에어프라이|밥솥|취사|전자레인지|뚜껑|굽|구워|구운|익/;
+function timeOf(r){
+  if(!r)return {prep:0,fire:0,wait:0,pre:0,all:0,hand:0};let o=tmM.get(r);if(o)return o;
+  const S=(typeof oR==="function"?oR(r):r).steps||[],t=r.t||20;let fire=0,wait=0,off=0,pre=0,cut=0,big=0,nt=0;
+  for(let i=0;i<S.length;i++)for(const s0 of S[i].replace(/\([^)]*\)/g,"").split(/(?<!\d)\.\s*|\.(?!\d)\s*/)){const s=s0.trim();if(!s)continue;
+    if(/썬다|썰|다진다|다져|채친|채썬|깐다|벗긴|벗겨|씻|손질|갈아|간다|섞/.test(s))cut++;
+    for(const {m,i:p} of tmParse(s)){const a=s.slice(Math.max(0,p-26),p),z=s.slice(p,p+26);if(/(?:이면|라면|없으면|으로 하면|묻으면|덜 익었으면|모자라면|단단하면|설익었으면)[^.]{0,12}$/.test(a)&&/^\S+\s*(?:\.|더|$)/.test(z))continue;if(/동안은|지나면|넘게는|이틀|하루/.test(z)&&m>60)continue;
+      nt++;const x=a+z,isOff=TOFF.test(x)&&!(TWAIT.test(z)&&!TOFF.test(z.slice(0,14)))&&!/볶|튀기|튀긴/.test(z.slice(0,12)),two=/씩/.test(z.slice(0,6))?2:1;
+      if(isOff){if(m>=45)pre=Math.max(pre,m);else{off+=m;big=Math.max(big,m)}}
+      else if(/오븐|에어프라이|밥솥|취사|뜸|전자레인지|만능찜|돌린다|돌려/.test(s))wait+=m*(/앞뒤|뒤집어/.test(s)&&two===2?2:1);
+      else if(m>=7&&TWAIT.test(x)&&!/볶|튀기|튀긴|부치|부친|저으며|저어 가며/.test(z.slice(0,14)))wait+=m-1,fire+=1;
+      else fire+=Math.min(m*two,30)}}
+  if(/밥솥/.test(r.n)&&wait<20){wait=Math.max(wait,Math.min(35,t*.6))}
+  // 순서에 시간이 하나도 없으면 재료와 조리법으로 어림한다
+  if(!nt&&typeof stepHow==="function")for(let i=0;i<(r.steps||[]).length;i++){const m=stepHow(r,i)?.m||0,q=r.steps[i];if(m>=6&&/끓|삶|찌|찐|쪄|졸|조리|조린|오븐|밥솥/.test(q))wait+=m-1,fire+=1;else fire+=m}
+  let need=3+Math.min(12,cut*1.2)+(r.ing?.length||0)*.5;
+  if(!nt){const v=t-need*.8,f=fire+wait;if(f>v&&f>0){const k=Math.max(.3,v/f);fire*=k;wait*=k}}
+  // 재우는 동안 다른 손질을 한다. 짧게 담가 두는 것은 손질과 겹친다
+  // 넘칠 만큼 오래 불리거나 재우면 미리 하는 일로 뺀다
+  if(big>=15&&need+fire+wait+off>t+5){pre=Math.max(pre,big);off-=big}
+  const lap=Math.min(off,need*.6);off-=lap;
+  let sum=need+fire+wait+off,all=t;
+  if(sum>t+5)all=Math.round(sum/5)*5;           // 순서에 적힌 시간을 더하면 적힌 시간보다 길다
+  const rest=all-fire-wait-off;let prep=rest;
+  if(prep>need*1.6){const v=prep-need*1.6;prep-=v;if(S.some(s=>THAND.test(s)||TWAIT.test(s)))fire+=v;else prep+=v}
+  const r5=v=>Math.max(0,Math.round(v));o={prep:r5(Math.max(2,prep)),wait:r5(wait+off),pre:Math.round(pre),all,est:nt?0:1};o.fire=Math.max(0,all-o.prep-o.wait);o.hand=o.prep+o.fire;tmM.set(r,o);return o;
+}
+// 짧게 적는 말. 손을 놓는 시간이 8분을 넘으면 손 가는 시간도 함께 적는다
+const mTxt=m=>m>=60?`${Math.floor(m/60)}시간${m%60?" "+m%60+"분":""}`:m+"분";
+const tTxt=(r,lv)=>{const o=timeOf(r),k=typeof LVK!=="undefined"&&LVK[lv]||1,h=Math.round(o.hand*k);return mTxt(h+o.wait)+(o.wait>=8?`(손 ${h}분)`:"")};
+// 시간을 셋으로 나눠 보여 주는 막대
+function tBox(r,lv){
+  const o=timeOf(r),k=typeof LVK!=="undefined"&&LVK[lv]||1,P=[["손질",Math.round(o.prep*k),"var(--accent)","썰고 재고 섞는 시간"],["불 앞",Math.round(o.fire*k),"var(--warn)","지켜보며 볶고 굽는 시간"],["기다림",o.wait,"var(--ice-ink)","끓거나 구워지는 동안 다른 일을 해도 되는 시간"]].filter(x=>x[1]>0),all=P.reduce((a,x)=>a+x[1],0)||1;
+  return `<div class="tbox"><b>모두 ${mTxt(all)}</b>${o.est?' <small class="note">대략</small>':""}<div class="tbar" role="img" aria-label="${P.map(x=>x[0]+" "+mTxt(x[1])).join(", ")}">${P.map(x=>`<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div><div class="tleg">${P.map(x=>`<span title="${x[3]}"><i style="background:${x[2]}"></i>${x[0]} <b>${mTxt(x[1])}</b></span>`).join("")}</div>${o.pre?`<p class="note">이 밖에 미리 ${mTxt(o.pre)} 불리거나 재워 두어야 합니다.</p>`:""}</div>`;
+}
+// 시간대로 고르기
+const TBAND=[["10분 이내",r=>timeOf(r).all<=10],["11~15분",r=>(t=>t>10&&t<=15)(timeOf(r).all)],["16~20분",r=>(t=>t>15&&t<=20)(timeOf(r).all)],["21~30분",r=>(t=>t>20&&t<=30)(timeOf(r).all)],["31~45분",r=>(t=>t>30&&t<=45)(timeOf(r).all)],["46분~1시간",r=>(t=>t>45&&t<=60)(timeOf(r).all)],["1시간 넘게",r=>timeOf(r).all>60],["손 10분 이내",r=>timeOf(r).hand<=10],["손 15분 이내",r=>timeOf(r).hand<=15]];
 const HARDC=20;
 // 양식 느낌이 뚜렷한 요리(크림, 수프, 파스타, 빵)와 밥 반찬은 한 상에 놓지 않는다
 const westy=r=>!!r?.ing&&(r.cu==="양"||r.cu==="기타"&&/수프|스튜/.test(r.n))&&(trait(r).f==="크림"||/수프|스튜|파스타|스파게티|리조또|리소토|그라탕|라자냐|토스트|샌드위치|버거|피자|차우더|브루스케타|뇨끼|발사믹|바질|페스토|버터|렌틸|포타주|파르미자나|라타투이|라따뚜이|마늘빵|홍합탕|샥슈카/.test(r.n));

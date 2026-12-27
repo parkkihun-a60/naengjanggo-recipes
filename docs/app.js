@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const plain=o=>JSON.parse(JSON.stringify(o));
 const W="일월화수목금토";
 let S={set:DEF(),plan:null,checks:{},orders:[],seed:1,chans:[]},F=[],RC=[];
-let selDay=today(),curTab=0,setTab=0,recF="all",recW="",SH=null,CK=null,undoFn=null,toastT=0;
+let selDay=today(),curTab=0,setTab=0,recF="all",recW="",recT=-1,SH=null,CK=null,undoFn=null,toastT=0;
 const packSizes=n=>{const b=PRICE[bn(n)][1],r=x=>x<100?Math.round(x/10)*10:Math.round(x/50)*50;return [...new Set([r(b/2),b,r(b*1.5),b*2,b*3])].filter(x=>x>=10).sort((a,c)=>a-c)};
 let ownN=-1,ownS=null;const ownIng=n=>{if(ownN!==RC.length){ownN=RC.length;ownS=new Set(recs().flatMap(r=>(r.ing||[]).map(x=>x[0])))}return ownS.has(n)};
 // 식단을 짜는 동안에는 요리 목록을 한 번만 만든다
@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=85,APPN="1.84";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=89,APPN="1.88";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -86,7 +86,7 @@ function addNet(){
   netApp=N.app&&Number.isInteger(N.app.v)&&/^https:\/\/github\.com\/parkkihun-a60\/naengjanggo-recipes\//.test(N.app.url||"")?{v:N.app.v,n:str(N.app.n,8),url:N.app.url,t:str(N.app.t,80)}:null;
   netCare=readCare((Array.isArray(N.care)?N.care:[]).slice(0,300).map(c=>({name:c?.n,kind:c?.k,category:c?.cat,days:c?.d,place:c?.p,tip:c?.t,words:c?.w,source:c?.u})),300).ok;
 }
-const newApp=()=>!!(NA&&!NA.web&&netApp&&netApp.v>APPV);
+const newApp=()=>!!(NA&&!NA.web&&!window.MYREC&&netApp&&netApp.v>APPV);   // 저장소의 설치 파일은 나눔용이라 개인용 앱에서는 권하지 않는다
 // 앱을 열었을 때 하루에 한 번 새 파일이 있는지 본다. 못 받으면 다음 날 다시
 const netOn=()=>S.set.auto!==0;
 function netCheck(force){
@@ -98,7 +98,7 @@ let netAsk=0;
 function netDone(ok){
   const ask=netAsk;netAsk=0;
   if(!ok){if(ask)toast("받지 못했습니다. 인터넷 연결을 확인하고 나중에 다시 눌러 주세요.");return}
-  const n0=netN,v0=netV,had=new Set(RC.filter(x=>x.pack==="net").map(x=>x.r.n));S.set.nt=today();withPacks();
+  mineC=null;const n0=netN,v0=netV,had=new Set(RC.filter(x=>x.pack==="net").map(x=>x.r.n));S.set.nt=today();withPacks();
   const gone=[...had].filter(n=>!recOf(n));if(gone.length)purge(gone);ensurePlan();setSave();
   const plus=RC.filter(x=>x.pack==="net"&&!had.has(x.r.n)).length;
   if(plus)toast(`새로 배운 요리 ${plus}가지를 받았습니다. 다음 식단부터 섞입니다.`);else if(ask)toast(newApp()?`새 버전 ${netApp.n}이 있습니다. 설정에서 내려받으세요.`:netV>v0?"재료 보관법과 이름을 새로 받았습니다.":"이미 가장 새것입니다.");
@@ -156,14 +156,26 @@ function moveChecks(){
 // 재료로 넣어 둔 완성품(동그랑땡 등)을 만들어 둔 음식으로 바꾼다. 1인분은 100g쯤으로 본다
 function toDish(it){
   const n=it.al||it.n,o=newItem(S.set,n,it.buy,{kind:"dish",shelf:it.shelf,por:Math.max(1,Math.min(20,Math.round((it.g||400)/100)))});if(it.exp>o.exp)o.exp=it.exp;rmItem(it);addItem(o);return o}
+// 내 폰에만 들어오는 방송 요리: 설치 파일에 든 것(MYREC) + 하루 한 번 잠긴 채 받아 온 묶음 [{v, c:프로그램 이름, rows:[16칸 줄], mk, up:[고친 요리]}]
+let mineC=null;
+function mineAll(){
+  if(mineC)return mineC.v?mineC:null;
+  const M=window.MYREC,L=M&&Array.isArray(M.recipes)?[...M.recipes]:[];let v=L.length?+M.v||0:0,N=[];try{N=JSON.parse(NA?.mine?.()||"[]")}catch(e){}
+  for(const b of Array.isArray(N)?N.slice(0,1000):[]){const bv=+b?.v;if(!(bv>0&&bv<1e5)||!Array.isArray(b.rows))continue;v=Math.max(v,bv);
+    for(const l of b.rows.slice(0,40)){let x;try{x=parsePack({id:"tv",raw:String(l)})[0]}catch(e){continue}const u=String(l).split("|")[1],n=x.r.n,{ch,w,...r}=x.r;if(b.mk?.[n])r.mk=b.mk[n];
+      const y={url:/^https:/.test(u)?u:"https://www.youtube.com/watch?v="+u,chan:str(b.c,40)||"방송에서 배운 요리",v:bv,r},i=Array.isArray(b.up)&&b.up.includes(n)?L.findIndex(z=>z.r?.n===n):-1;
+      if(i>=0)L[i]={...y,v:L[i].v||1,up:bv};else L.push(y)}}
+  mineC={v,recipes:L};return v?mineC:null;
+}
 function addMine(){
   for(const n of !S.set.mydi&&Array.isArray(window.MYDISH)?window.MYDISH:[]){const it=F.find(i=>i.kind!=="dish"&&(i.al||i.n)===n);S.set.mydi=1;if(it)toDish(it)}
   if(Array.isArray(window.MYDET)){applyDetail(window.MYDET);window.MYDET=null}
-  const M=window.MYREC;if(!M||!Array.isArray(M.recipes)||S.set.myr>=M.v||!Array.isArray(S.chans))return;const v0=S.set.myr||0,got={};S.set.myr=M.v;let n=0;   // 전에 받은 묶음은 건너뛴다. 지운 요리가 되살아나지 않게
-  for(const x of M.recipes){if((x.v||1)<=v0)continue;const r=cleanR(x.r);if(!r||recs().some(y=>y.n===r.n))continue;
+  const M=mineAll();if(!M||S.set.myr>=M.v||!Array.isArray(S.chans))return;const v0=S.set.myr||0,got={},up=[];S.set.myr=M.v;let n=0;   // 전에 받은 묶음은 건너뛴다. 지운 요리가 되살아나지 않게
+  for(const x of M.recipes){if((x.v||1)<=v0){   // 더 정확한 양을 찾은 요리는 그 자리에서 고친다
+      const y=x.up>v0&&RC.find(y=>y.r?.n===x.r?.n),c=y&&cleanR(x.r);if(c){y.r={...c,ch:y.r.ch};y.url=x.url;saveR(y);up.push(c.n)}continue}const r=cleanR(x.r);if(!r||recs().some(y=>y.n===r.n))continue;
     let c=S.chans.find(y=>y.name===x.chan);if(!c){c={id:newId("c"),name:x.chan,url:"",w:1,style:"방송에서 양까지 공개한 집밥",likes:[]};S.chans=[...S.chans,c]}
     r.ch=c.id;const y={id:newId("r"),url:/^https:\/\//.test(x.url)?x.url:"",title:"",status:"ok",chk:1,r};RC.push(y);saveR(y);n++;got[x.chan]=(got[x.chan]||0)+1}
-  if(n){setChans(S.chans);learnAll();setTimeout(()=>soft(`${Object.entries(got).map(([c,k])=>`${c} 요리 ${k}가지`).join(", ")}를 넣었습니다. 새로 짜는 식단부터 섞입니다.`),3600)}
+  if(up.length)learnAll();if(n||up.length){if(n){setChans(S.chans);learnAll()}setTimeout(()=>soft([n?`${Object.entries(got).map(([c,k])=>`${c} 요리 ${k}가지`).join(", ")}를 넣었습니다. 새로 짜는 식단부터 섞입니다.`:"",up.length?`${up.join(", ")}의 양을 더 정확한 자료로 고쳤습니다.`:""].filter(Boolean).join(" ")),3600)}
 }
 function ensurePlan(){
   regCus();
@@ -336,8 +348,8 @@ function keepBox(r,fr,fz,c,open){
 function cookCard(d){
   const p=S.plan,a=cooksOn(p,S.set,d);if(!a.length){const x=d===today()&&mpBtn(d);return x?`<div class="card"><p class="note">만들 것은 없지만 이번 주 재료를 미리 손질해 둘 수 있습니다.</p>${x}</div>`:""}
   const left=a.filter(b=>!p.cooked[b.key]),lv=lvNow(d),mins=r=>r?(p=>p?packMin(r,p.sv):lvTime(r,lv))(pkOf(r.n)):0,min=left.reduce((t,b)=>t+mins(recOf(b.r)),0);
-  return `<div class="card"><div class="row"><h3 class="grow">${d===today()?"오늘":"이날"} 만들 것 ${a.length}가지</h3>${(x=>x?`<span class="pill plain">${esc(showN(x.name))} 차례</span>`:"")(dutyOf(dayType(d)))}${left.length>1&&d<=today()?`<button data-act="allmade" data-d="${d}">모두 만들었어요</button>`:""}</div>${left.length?`<p class="note">하나씩 만들면 약 ${min}분${lv===1||lv===2?` (${LV[lv]} 기준으로 넉넉히)`:""}</p>`:""}${mpBtn(d)}${[0,1,2].map(g=>{const G=a.filter(b=>kindOfB(b,d)===g);return G.length?`<h4 class="sph g${g}">${g<2?(d===today()?"오늘 ":"이날 "):""}${SPH[g][0]} ${G.length}가지<small>${d===today()?SPH[g][1]:SPH[g][1].replace("오늘은","이날은")}</small></h4>`+G.map(b=>{const r=recOf(b.r),done=p.cooked[b.key],later=b.uses.filter(k=>DAY(k)>d),now=b.uses.some(k=>DAY(k)===d);
-    return `<div class="batch"><div class="row"><button class="bnm grow" data-act="bopen" data-b="${esc(b.key)}">${esc(b.r)}</button>${done?'<span class="pill ok">만듦</span>':`<span class="pill plain">${amt(b.amt)}</span>${r?lvPill(r):""}<span class="pill plain">${mins(r)||"?"}분</span>`}</div>${eatBox(b,d)}${done?"":needLine(b)+pkTag(b.r)}${keepBox(r,b.keepF,b.keepZ,d)}${done?"":`<div class="row"><button data-act="cook" data-n="${esc(b.r)}" data-x="${half(b.amt)}" data-b="${esc(b.key)}">따라하기</button><button data-act="made" data-b="${esc(b.key)}">만들었어요</button>${d===today()?`<button data-act="nomake" data-b="${esc(b.key)}">못 만들었어요</button>`:""}</div>`}</div>`}).join(""):""}).join("")}${d===today()&&left.filter(b=>kindOfB(b,d)===2).length>1?'<button data-act="nomakeall">미리 만들기는 오늘 다 못 해요</button>':""}
+  return `<div class="card"><div class="row"><h3 class="grow">${d===today()?"오늘":"이날"} 만들 것 ${a.length}가지</h3>${(x=>x?`<span class="pill plain">${esc(showN(x.name))} 차례</span>`:"")(dutyOf(dayType(d)))}${left.length>1&&d<=today()?`<button data-act="allmade" data-d="${d}">모두 만들었어요</button>`:""}</div>${left.length?`<p class="note">하나씩 만들면 약 ${mTxt(min)}${(h=>min-h>=8?`, 그 가운데 손이 가는 시간은 ${mTxt(h)}`:"")(Math.round(left.reduce((t,b)=>t+(r=>r?pkOf(r.n)?mins(r):timeOf(r).hand*(LVK[lv]||1):0)(recOf(b.r)),0)))}${lv===1||lv===2?` (${LV[lv]} 기준으로 넉넉히)`:""}</p>`:""}${(L=>L.length?`<p class="note">미리 불리거나 재울 것: ${L.map(([n,m])=>`<b>${esc(n)}</b> ${mTxt(m)}`).join(", ")}</p>`:"")(left.map(b=>[b.r,recOf(b.r)?timeOf(recOf(b.r)).pre:0]).filter(x=>x[1]))}${mpBtn(d)}${[0,1,2].map(g=>{const G=a.filter(b=>kindOfB(b,d)===g);return G.length?`<h4 class="sph g${g}">${g<2?(d===today()?"오늘 ":"이날 "):""}${SPH[g][0]} ${G.length}가지<small>${d===today()?SPH[g][1]:SPH[g][1].replace("오늘은","이날은")}</small></h4>`+G.map(b=>{const r=recOf(b.r),done=p.cooked[b.key],later=b.uses.filter(k=>DAY(k)>d),now=b.uses.some(k=>DAY(k)===d);
+    return `<div class="batch"><div class="row"><button class="bnm grow" data-act="bopen" data-b="${esc(b.key)}">${esc(b.r)}</button>${done?'<span class="pill ok">만듦</span>':`<span class="pill plain">${amt(b.amt)}</span>${r?lvPill(r):""}<span class="pill plain">${!r?"?분":pkOf(r.n)?mins(r)+"분":tTxt(r,lv)}</span>`}</div>${eatBox(b,d)}${done?"":needLine(b)+pkTag(b.r)}${keepBox(r,b.keepF,b.keepZ,d)}${done?"":`<div class="row"><button data-act="cook" data-n="${esc(b.r)}" data-x="${half(b.amt)}" data-b="${esc(b.key)}">따라하기</button><button data-act="made" data-b="${esc(b.key)}">만들었어요</button>${d===today()?`<button data-act="nomake" data-b="${esc(b.key)}">못 만들었어요</button>`:""}</div>`}</div>`}).join(""):""}).join("")}${d===today()&&left.filter(b=>kindOfB(b,d)===2).length>1?'<button data-act="nomakeall">미리 만들기는 오늘 다 못 해요</button>':""}
 </div>`;
 }
 // ───── 왜 이만큼 만드나 ─────
@@ -435,11 +447,10 @@ function mealLine(k){
 }
 const isNew=()=>!!(window.SHARE||NA?.web)&&!S.set.hi;
 function renderPlan(){
-  const p=S.plan,now=today(),R=recs(),thaw=thawList(p,S.set,F,R,now),risk=atRisk(p,S.set,F,R,now),td=[];
-  if(thaw.length)td.push(`오늘 밤 냉동실에서 냉장실로 옮기기: <b>${thaw.map(esc).join(", ")}</b>`);
+  const p=S.plan,now=today(),R=recs(),td=[];
+  td.push(...duThawTd());
   td.push(...pkTodo());
   {const d=nextFree(addDays(now,1)),R=d?runOf(d):[];if(d&&dayType(now)==="wd"&&diff(d,now)<=3&&S.set.fask!==R[0]&&!R.some(x=>isFree(S.set,x)))td.unshift(`<b>${runName(d)}</b>에 요리할 시간이 있는 날은? ${freeOpt(R).map(([k,t])=>`<button class="mini" data-act="freeday" data-d="${d}" data-v="${k}">${t}</button>`).join("")}<button class="mini" data-act="freeno" data-d="${R[0]}">평소대로</button>`)}
-  if(risk.length)td.push(`기한 안에 못 먹을 것 ${risk.length}개 <button data-act="tab" data-i="1" style="min-height:32px;padding:2px 10px;font-size:14px">정리하기</button>`);
   if(S.set.lastGot&&S.set.lastGot.d>=addDays(today(),-7))td.push(`읽어 둔 주문 ${S.set.lastGot.items.length}가지가 아직 반영되지 않았습니다 <button class="mini" data-act="gotlast">열기</button><button class="mini" data-act="gotdrop">지우기</button>`);
   else if(window.GIFT&&!S.set.gifts?.includes(GIFT.id))td.push(`<b>${esc(GIFT.t)}</b>${jo(GIFT.t,"을","를").slice(-1)} 읽어 두었습니다 <button class="mini" data-act="gotgift">반영하기</button><button class="mini" data-act="gotgno">안 해요</button>`);
   {const L=lackMust();if(L.length)td.push(`<b>${L.slice(0,2).map(([r,n])=>`${esc(r)}(${esc(n)})`).join(", ")}${L.length>2?` 외 ${L.length-2}`:""}</b>: 재료가 없는 메뉴 <button class="mini" data-act="fitnow">바꾸기</button>`)}
@@ -455,6 +466,7 @@ function renderPlan(){
   for(let i=0;i<=7;i++){const d=addDays(now,i);for(const e of eventsOn(S.set,d))td.push(`${i?i===1?"내일":W[dow(d)]+"요일("+md(d)+")":"오늘"}은 <b>${esc(e.n)}</b>: ${esc(evSay(e,d))}${[..."bld"].some(m=>p.meals[d+m]&&!p.ate[d+m])&&![..."bld"].some(m=>p.meals[d+m]?.ev||p.ate[d+m]&&m==="d")?` <button class="mini" data-act="evnow" data-d="${d}">식단에 넣기</button>`:""}`)}
   const sd=diff(now,S.set.st?.d||now);if(sd>=7)td.push(`요리 공부한 지 <b>${sd}일</b> <button class="mini" data-act="gostudy">공부하기</button>`);
   {const h=askCard();$("askc").hidden=!h;$("askc").innerHTML=h}$("todo").hidden=!td.length||view!=="day";$("todo").innerHTML="<h3>오늘 챙길 것</h3><ul>"+(isOC("todo")?td:td.slice(0,3)).map(x=>`<li>${x}</li>`).join("")+"</ul>"+(td.length>3&&!isOC("todo")?`<button class="mini" data-act="tdmore">${td.length-3}가지 더</button>`:"");
+  {const h=view==="day"?duTop():"";$("duec").hidden=!h;$("duec").innerHTML=h}
   $("wishbar").innerHTML=wishBar();
   $("viewseg").innerHTML=[["day","하루"],["week","주간"],["month","월간"]].map(([k,t])=>chip(view===k,"view",`data-v="${k}"`,t)).join("");
   if(!wk)wk=monday(now);if(!mo)mo=now.slice(0,7);
@@ -477,14 +489,10 @@ function renderPlan(){
 // ───── 냉장고 ─────
 function renderFridge(){
   fkTabs();$("orders2").innerHTML=orderCards()+newCard();$("camhero").innerHTML=F.length?`<button class="primary bigcam" style="width:100%" data-act="photo">${IcCam}사진으로 재료 넣기</button><button style="width:100%;margin-top:8px" data-act="seek">이름으로 재료 넣기</button>`:`<div class="card hero"><h2>냉장고를 찍어 주세요</h2><p style="margin:0">사진만 찍으면 재료를 찾아 칸에 넣고, 있는 재료부터 쓰는 식단으로 바꿉니다.</p>${SHOTTIP}<button class="primary bigcam" data-act="photo">${IcCam}사진으로 재료 넣기</button><button data-act="seek">이름으로 재료 넣기</button></div>`;
-  const now=today(),risk=atRisk(S.plan,S.set,F,recs(),now),old=F.filter(i=>i.exp<now);
-  const op=askOpen();$("risk").hidden=!(risk.length+old.length+op.length);
+  const due=duAll();
+  const op=askOpen();$("risk").hidden=!(due||op.length);
   let h=op.length?`<h3>연 것이 있나요?</h3><p class="note">열고 나면 두 주 안에 먹어야 하는 것들입니다. 누르고 언제 열었는지 고르면 기한을 챙깁니다.</p><div class="chips">${op.slice(0,8).map(i=>`<button class="chip" data-act="item" data-id="${i.id}">${esc(showN(i.n))}</button>`).join("")}</div>`:"";
-  if(risk.length){const fz=risk.filter(x=>x.freeze);
-    h+=`<div class="row"><h3 class="grow">기한 안에 못 먹을 것</h3>${fz.length>1?`<button data-act="freezeall">모두 냉동실로</button>`:""}</div>`+risk.map(({it,left,freeze})=>`<div class="risk"><div class="row"><b>${esc(it.n)}</b><span class="pill ${left<=2?"bad":"warn"}">${left?left+"일 남음":"오늘까지"}</span></div>
-<p class="note">${freeze?"얼리는 법: "+esc(it.kind==="dish"?"한 끼씩 나눠 납작하게 담아 날짜를 적어 얼리기.":FRZ[it.n]?.[1]||"한 번 쓸 만큼 나눠 밀폐해 얼리기."):isX(it)?"기한이 가까우니 먼저 드세요.":"얼리기에 맞지 않습니다. 먼저 쓰는 게 좋습니다."}</p>
-<div class="row">${freeze?`<button data-act="freeze" data-id="${it.id}">냉동실로</button>`:""}${it.kind==="dish"||isX(it)?"":`<button data-act="usefirst" data-id="${it.id}">먼저 쓰는 요리로 바꾸기</button>`}</div></div>`).join("")}
-  if(old.length)h+=`<div class="risk"><b>기한 지남: ${old.map(i=>esc(i.n)).join(", ")}</b><p class="note">기한이 지난 뒤에는 얼려도 안전해지지 않습니다. 상태를 보고 버리세요.</p><div><button data-act="toss">모두 버림</button></div></div>`;
+  h+=due;
   $("risk").innerHTML=h;
   const all=S.set.shelves,by=id=>all.find(x=>x.id===id),room=all.filter(x=>x.type==="실온"),lost=F.filter(i=>!shelf(S.set,i));
   $("fview").innerHTML=F.length?fvTabs()+fkTabs():"";const foc=document.activeElement?.id==="inv-q";
@@ -676,16 +684,17 @@ function renderRecs(){
   $("season").innerHTML=seasonBox();
   renderChans();const own=RC.filter(x=>!x.r?.ch);
   $("myrecs").innerHTML=own.length?'<h2>링크로 가져온 레시피</h2>'+[...own].reverse().map(x=>x.status==="ok"
-    ?`<div class="card rec"><div class="row"><b class="grow">${esc(x.r.n)}</b><span class="pill plain">${x.r.t}분</span>${lvPill(x.r)}${heatPill(x.r)}</div><div class="row note"><span>재료 ${x.r.ing.length}가지 · ${x.r.steps.length}단계</span>${link(x.url)}</div>${x.chk?'<p class="note">검색으로 찾아 정리한 내용이라 원본과 다를 수 있습니다. 처음 만들 때 원본과 맞춰 보세요.</p>':""}${allowed(x.r,S.set)?"":'<p class="note">피할 음식이나 맵기 설정에 걸려 자동 식단에는 나오지 않습니다.</p>'}${["wd","we"].some(k=>lvOK(x.r,cookLv(S.set,k)))?"":'<p class="note">고른 요리 솜씨보다 어려워 자동 식단에는 나오지 않습니다.</p>'}
+    ?`<div class="card rec"><div class="row"><b class="grow">${esc(x.r.n)}</b><span class="pill plain">${tTxt(x.r)}</span>${lvPill(x.r)}${heatPill(x.r)}</div><div class="row note"><span>재료 ${x.r.ing.length}가지 · ${x.r.steps.length}단계</span>${link(x.url)}</div>${x.chk?'<p class="note">검색으로 찾아 정리한 내용이라 원본과 다를 수 있습니다. 처음 만들 때 원본과 맞춰 보세요.</p>':""}${allowed(x.r,S.set)?"":'<p class="note">피할 음식이나 맵기 설정에 걸려 자동 식단에는 나오지 않습니다.</p>'}${["wd","we"].some(k=>lvOK(x.r,cookLv(S.set,k)))?"":'<p class="note">고른 요리 솜씨보다 어려워 자동 식단에는 나오지 않습니다.</p>'}
 <div class="row"><button class="primary" data-act="cook" data-n="${esc(x.r.n)}">따라하기</button><button data-act="toplan" data-n="${esc(x.r.n)}">식단에 넣기</button><button data-act="delrec" data-id="${x.id}">지우기</button></div></div>`
     :`<div class="card rec"><div class="row"><b class="grow">${esc(x.title||srcName(x.url)+" 레시피")}</b><span class="pill ${x.status==="load"?"plain":"warn"}">${x.status==="load"?"읽는 중":"내용 필요"}</span></div><div class="note">${link(x.url)}</div>${x.status==="load"?"":`<p class="note">${esc(x.msg||"")}</p><div class="row"><button class="primary" data-act="fillrec" data-id="${x.id}">본문·캡처 넣기</button><button data-act="delrec" data-id="${x.id}">지우기</button></div>`}</div>`).join("")
     :'<div class="card"><p class="note">따라 하고 싶은 블로그나 영상 링크를 여러 개 한꺼번에 붙여넣으면 재료와 순서로 정리해 둡니다. 정리된 요리는 식단과 장보기에도 쓰입니다.</p></div>';
-  const fs=[["all","전체"],...(recF[0]==="="?[[recF,"제철 "+recF.slice(1)]]:[]),["fav","즐겨찾기 "+(S.set.fav?.length||"")],["ban","거른 메뉴 "+(S.set.ban?.length||"")],["B","반찬"],["S","국"],["E","간편식"],["P","특식"],["freeze","얼려 두기 좋은 것"],["quick","15분 이내"],["ez","냉동·간편식"],["lib","공공 레시피"],...[1,2,3,4,5].map(n=>["v"+n,LV[n]]),...CUI.map(c=>[c,CUN[c]])];
+  const fs=[["all","전체"],...(recF[0]==="="?[[recF,"제철 "+recF.slice(1)]]:[]),["fav","즐겨찾기 "+(S.set.fav?.length||"")],["ban","거른 메뉴 "+(S.set.ban?.length||"")],["B","반찬"],["S","국"],["E","간편식"],["P","특식"],["freeze","얼려 두기 좋은 것"],["ez","냉동·간편식"],["lib","공공 레시피"],...[1,2,3,4,5].map(n=>["v"+n,LV[n]]),...CUI.map(c=>[c,CUN[c]])];
   $("recfilter").innerHTML=fs.map(([k,t])=>chip(recF===k,"recf",`data-k="${k}"`,t)).join("");
-  const q=recQ.trim(),L0=recs().filter(r=>r.q&&!q&&recF!=="ez"?false:recF==="ez"?isEZ(r)&&fits(r,S.set)&&(!q||r.n.includes(q)):recF==="ban"?isBan(r,S.set):(fits(r,S.set)||isFav(r,S.set))&&!(isBan(r,S.set)&&!q)&&(recF==="all"||recF==="lib"&&r.lib||recF==="fav"&&isFav(r,S.set)||r.ro.includes(recF)||r.cu===recF||recF==="freeze"&&r.pr===2||recF==="quick"&&r.t<=15||recF[0]==="="&&r.ing.some(([n])=>n===recF.slice(1))||recF[0]==="v"&&level(r)===+recF[1])).filter(r=>!q||r.n.includes(q)||r.ing.some(([n])=>n.includes(q))).sort((a,b)=>(a.lib||0)-(b.lib||0)),wn={};for(const r of L0)for(const k of wayOf(r))wn[k]=(wn[k]||0)+1;const L=recW?L0.filter(r=>wayOf(r).includes(recW)).sort((a,b)=>(WAYSET[b.n]===recW)-(WAYSET[a.n]===recW)):L0;
+  const q=recQ.trim(),L0=recs().filter(r=>r.q&&!q&&recF!=="ez"?false:recF==="ez"?isEZ(r)&&fits(r,S.set)&&(!q||r.n.includes(q)):recF==="ban"?isBan(r,S.set):(fits(r,S.set)||isFav(r,S.set))&&!(isBan(r,S.set)&&!q)&&(recF==="all"||recF==="lib"&&r.lib||recF==="fav"&&isFav(r,S.set)||r.ro.includes(recF)||r.cu===recF||recF==="freeze"&&r.pr===2||recF[0]==="="&&r.ing.some(([n])=>n===recF.slice(1))||recF[0]==="v"&&level(r)===+recF[1])).filter(r=>!q||r.n.includes(q)||r.ing.some(([n])=>n.includes(q))).sort((a,b)=>(a.lib||0)-(b.lib||0)),wn={};for(const r of L0)for(const k of wayOf(r))wn[k]=(wn[k]||0)+1;const LT=recT<0?L0:L0.filter(TBAND[recT][1]);const L=recW?LT.filter(r=>wayOf(r).includes(recW)).sort((a,b)=>(WAYSET[b.n]===recW)-(WAYSET[a.n]===recW)):LT;
+  $("rectime").innerHTML=chip(recT<0,"rectime",'data-i="-1"',"모든 시간")+TBAND.map(([t,f],i)=>[t,i,L0.filter(f).length]).filter(x=>x[2]||x[1]===recT).map(([t,i,n])=>chip(recT===i,"rectime",`data-i="${i}"`,`${t} ${n}`)).join("");
   $("recway").innerHTML=chip(!recW,"recway",'data-k=""',"모든 방식")+Object.keys(WAYS).filter(k=>wn[k]||k===recW).map(k=>chip(recW===k,"recway",`data-k="${k}"`,`${WAYS[k][0]} ${wn[k]||0}`)).join("");
   const same=JSON.stringify(S.set.fav||[])===pickAt;
-  $("baserecs").innerHTML=`${recW?wayTips(recW):""}${same?"":'<button class="primary" data-act="replanpick">즐겨찾기를 넣어 식단 다시 짜기</button>'}<p class="note">${L.length}가지${recF==="fav"&&!L.length?". 아직 고른 메뉴가 없습니다.":""}</p>${L.slice(0,recN).map(r=>{const f=isFav(r,S.set),b=isBan(r,S.set);return `<div class="mrow"><button class="rowb" data-act="cook" data-n="${esc(r.n)}"><span class="mini-bowl">${bowl(r)}</span><span><b>${esc(r.n)}</b><br><span class="note">${r.t}분, ${LV[level(r)]}, ${won(dishWon(r)[0])}${f&&rare(r)?" · 식단에 직접 넣을 때만 나옴":""}</span></span></button><button class="ic like${f?" on":""}" aria-pressed="${f}" data-act="fav" data-n="${esc(r.n)}" aria-label="${esc(r.n)} 즐겨찾기">${IcHeart}</button><button class="ic${b?" on":""}" aria-pressed="${b}" data-act="ban" data-n="${esc(r.n)}" aria-label="${esc(r.n)} 거르기">${IcBan}</button></div>`}).join("")}${L.length>recN?`<button data-act="recmore">더 보기 (${L.length-recN}가지 남음)</button>`:""}`;
+  $("baserecs").innerHTML=`${recW?wayTips(recW):""}${same?"":'<button class="primary" data-act="replanpick">즐겨찾기를 넣어 식단 다시 짜기</button>'}<p class="note">${L.length}가지${recF==="fav"&&!L.length?". 아직 고른 메뉴가 없습니다.":""}</p>${L.slice(0,recN).map(r=>{const f=isFav(r,S.set),b=isBan(r,S.set);return `<div class="mrow"><button class="rowb" data-act="cook" data-n="${esc(r.n)}"><span class="mini-bowl">${bowl(r)}</span><span><b>${esc(r.n)}</b><br><span class="note">${tTxt(r)}, ${LV[level(r)]}, ${won(dishWon(r)[0])}${f&&rare(r)?" · 식단에 직접 넣을 때만 나옴":""}</span></span></button><button class="ic like${f?" on":""}" aria-pressed="${f}" data-act="fav" data-n="${esc(r.n)}" aria-label="${esc(r.n)} 즐겨찾기">${IcHeart}</button><button class="ic${b?" on":""}" aria-pressed="${b}" data-act="ban" data-n="${esc(r.n)}" aria-label="${esc(r.n)} 거르기">${IcBan}</button></div>`}).join("")}${L.length>recN?`<button data-act="recmore">더 보기 (${L.length-recN}가지 남음)</button>`:""}`;
 }
 
 // ───── 참고하는 유튜버 ─────
@@ -695,7 +704,7 @@ function renderChans(){
     return `<div class="card rec"><div class="row"><b class="grow">${esc(c.name)}</b><span class="pill ${c.busy?"plain":a.length?"ok":"warn"}">${c.busy?"요리 모으는 중":"요리 "+a.length+"가지"}</span></div>
 ${c.style?`<p class="note">${esc(c.style)}</p>`:""}${c.msg?`<p class="note">${esc(c.msg)}</p>`:""}
 <div class="row"><span class="note">식단에</span>${[[2,"자주"],[1,"가끔"],[0,"쉬기"]].map(([w,t])=>chip(c.w===w,"chw",`data-id="${c.id}" data-w="${w}"`,t)).join("")}</div>
-${a.some(x=>x.pack)?'<p class="note">영상 고정 댓글과 설명에 적힌 내용으로 정리해 앱에 넣어 둔 요리입니다. 인터넷이나 Claude 없이 쓸 수 있습니다. 양이 적혀 있지 않던 재료는 어림했습니다.</p>':""}${a.length?`<details data-oc="${c.id}" ${openC.has(c.id)?"open":""}><summary>모은 요리 보기${a.length>ok.length?` (${a.length-ok.length}가지는 입맛 설정에 걸려 식단에서 제외)`:""}</summary><div class="col" style="margin-top:8px">${a.map(x=>`<div class="row"><button class="grow" style="text-align:left" data-act="cook" data-n="${esc(x.r.n)}">${esc(x.r.n)} <span class="note">${x.r.t}분${monthsOf(x.r)?" · 제철 "+monTxt(x.r):""}${allowed(x.r,S.set)?"":" · 제외"}</span></button><button data-act="toplan" data-n="${esc(x.r.n)}">식단에 넣기</button><button data-act="delrec" data-id="${x.id}" aria-label="${esc(x.r.n)} 지우기">×</button></div>`).join("")}</div></details>`:""}
+${a.some(x=>x.pack)?'<p class="note">영상 고정 댓글과 설명에 적힌 내용으로 정리해 앱에 넣어 둔 요리입니다. 인터넷이나 Claude 없이 쓸 수 있습니다. 양이 적혀 있지 않던 재료는 어림했습니다.</p>':""}${a.length?`<details data-oc="${c.id}" ${openC.has(c.id)?"open":""}><summary>모은 요리 보기${a.length>ok.length?` (${a.length-ok.length}가지는 입맛 설정에 걸려 식단에서 제외)`:""}</summary><div class="col" style="margin-top:8px">${a.map(x=>`<div class="row"><button class="grow" style="text-align:left" data-act="cook" data-n="${esc(x.r.n)}">${esc(x.r.n)} <span class="note">${tTxt(x.r)}${monthsOf(x.r)?" · 제철 "+monTxt(x.r):""}${allowed(x.r,S.set)?"":" · 제외"}</span></button><button data-act="toplan" data-n="${esc(x.r.n)}">식단에 넣기</button><button data-act="delrec" data-id="${x.id}" aria-label="${esc(x.r.n)} 지우기">×</button></div>`).join("")}</div></details>`:""}
 <div class="row">${c.busy?`<button data-act="chstop" data-id="${c.id}">그만 모으기</button>`:/^c-(study|leftover)/.test(c.id)?"":`<button data-act="chmore" data-id="${c.id}">요리 더 모으기</button>`}<button data-act="chdel" data-id="${c.id}" ${c.busy?"disabled":""}>지우기</button></div></div>`}).join(""):"";
 }
 const CHASK=(c,have)=>`웹 검색으로 유튜브 요리 채널 "${c.name}"${c.url?" ("+c.url+")":""}의 영상들을 찾아, 집에서 한 끼로 해 먹을 요리를 찾을 수 있는 대로 많이, 이번에 최대 8가지 정리하세요. 채널 이름과 여러 요리 이름(밥반찬, 국, 찌개, 한 그릇, 샌드위치, 파스타, 손님상 등)을 바꿔 가며 여러 번 검색하세요.
@@ -841,7 +850,7 @@ ${opt("안 먹는 것","이 재료가 든 요리가 덜 나옵니다.",HATE.filt
 const dayCard=(k,name,days)=>{const s=S.set,v=s[k],on=days.some(d=>s.cook.includes(d)),wd=k==="wd",ms=[..."bld"].filter(m=>s.people.some(p=>p[k].includes(m))),lv=cookLv(s,k);
 return `<div class="card"><h3>${name}</h3>${opt("요리하는 날","불을 쓰는 날입니다. 끈 날은 만들어 둔 음식과 간편식으로 먹습니다.",days.map(d=>chip(s.cook.includes(d),"cookday",`data-i="${d}"`,W[d])).join(""))}
 ${on?opt("요리하는 사람 솜씨",lv?LVT[lv]:"요리 난이도를 가리지 않고 모두 나옵니다.",[0,1,2,3,4,5].map(n=>chip(lv===n,"daylv",`data-k="${k}" data-i="${n}"`,n?LV[n]:"상관없음")).join(""))+
-opt("요리 하나에 쓸 시간",v.max?`${v.max}분 안에 되는 요리만 나옵니다. 국과 반찬은 따로 셉니다.`:"오래 걸리는 요리도 나옵니다.",[[15,"15분"],[20,"20분"],[30,"30분"],[0,"넉넉히"]].map(([m,t])=>chip(v.max===m,"daymax",`data-k="${k}" data-i="${m}"`,t)).join(""))+
+opt("요리 하나에 쓸 시간",v.max?`${s.tby?"손이 가는 시간이 ":""}${mTxt(v.max)} 안인 요리만 나옵니다. 국과 반찬은 따로 셉니다.`:"오래 걸리는 요리도 나옵니다.",[...new Set([10,15,20,25,30,40,60,v.max||30])].sort((a,b)=>a-b).map(m=>[m,mTxt(m)]).concat([[0,"넉넉히"]]).map(([m,t])=>chip(v.max===m,"daymax",`data-k="${k}" data-i="${m}"`,t)).join(""))+(v.max?opt("시간 세는 법",s.tby?"손이 가는 시간만 셉니다. 푹 끓이거나 오븐에 굽는 요리도 나옵니다.":"끓이고 굽는 시간까지 모두 셉니다.",[[0,"모두 걸리는 시간"],[1,"손 가는 시간만"]].map(([m,t])=>chip((s.tby||0)===m,"daytby",`data-i="${m}"`,t)).join("")):"")+
 (wd?opt("하루에 새로 만들 반찬",v.n?`평일 밥상마다 반찬 ${v.n}가지를 새로 만들고, 나머지는 만들어 둔 것을 꺼냅니다. 국은 따로입니다.`:"평일에는 반찬을 새로 만들지 않고 만들어 둔 것만 꺼냅니다.",[0,1,2].map(n=>chip(v.n===n,"dayn",`data-k="wd" data-i="${n}"`,n?n+"가지":"안 만듦")).join(""))
 :opt("평일에 먹을 것 미리 만들기",v.n?`쉬는 날 하루에 요리 ${v.n}가지까지 더 만들어 두고 평일에 나눠 먹습니다.`:"쉬는 날에 평일 음식을 미리 만들지 않습니다.",[0,1,2,3,4].map(n=>chip(v.n===n,"dayn",`data-k="we" data-i="${n}"`,n?n+"가지":"안 함")).join(""))):`<p class="note">요리하는 날이 없으면 미리 만들어 둔 음식과 간편식으로 채웁니다.</p>`}
 ${ms.map(m=>{const x=[...s.ms[k][m]];return opt(MEALS[m]+" 차림",x.length>1?`${x.map(t=>STYLE[t]).join(", ")}이 번갈아 나옵니다.`:STYLED[x[0]]+" 여러 개 누르면 번갈아 나옵니다.",Object.keys(STYLE).map(t=>chip(x.includes(t),"mstyle",`data-k="${k}" data-m="${m}" data-v="${t}"`,STYLE[t])).join(""))}).join("")}</div>`};
@@ -858,7 +867,7 @@ function dayTab(){
 // 지금 고른 것을 한 문장씩 풀어 쓴다
 const toolSay=s=>{const A=recs().filter(r=>toolNeed(r).length),no=A.filter(r=>!toolOK(r,s)).length,alt=A.filter(r=>toolOK(r,s)&&toolNeed(r).some(([x])=>!x.some(k=>hasTool(s,k)))).length;return no||alt?`${no?`없는 도구가 꼭 필요한 요리 ${no}가지를 뺐습니다.`:""}${alt?` ${alt}가지는 팬이나 냄비로 하는 법을 요리 화면에 알려 드립니다.`:""}`:"모든 요리를 할 수 있습니다. 없는 것은 눌러 끄세요."};
 function sumUp(){
-  const s=S.set,c=k=>(k==="wd"?[1,2,3,4,5]:[6,0]).filter(d=>s.cook.includes(d)),f=(k,n)=>{const v=s[k],d=c(k);return d.length?`<b>${n}</b>에는 ${d.length===(k==="wd"?5:2)?"날마다":d.map(x=>W[x]).join("·")} 요리하고, 요리 하나는 ${v.max?v.max+"분 안":"시간 제한 없음"}, 솜씨는 ${cookLv(s,k)?LV[cookLv(s,k)]:"상관없음"}`:`<b>${n}</b>에는 요리하지 않고 만들어 둔 것을 먹음`};
+  const s=S.set,c=k=>(k==="wd"?[1,2,3,4,5]:[6,0]).filter(d=>s.cook.includes(d)),f=(k,n)=>{const v=s[k],d=c(k);return d.length?`<b>${n}</b>에는 ${d.length===(k==="wd"?5:2)?"날마다":d.map(x=>W[x]).join("·")} 요리하고, 요리 하나는 ${v.max?(s.tby?"손 가는 시간 ":"")+mTxt(v.max)+" 안":"시간 제한 없음"}, 솜씨는 ${cookLv(s,k)?LV[cookLv(s,k)]:"상관없음"}`:`<b>${n}</b>에는 요리하지 않고 만들어 둔 것을 먹음`};
   return `지금 설정: ${dietOf(s)==="mix"?"":`식단 성향은 <b>${DIET[dietOf(s)][0]}</b>. `}${f("wd","평일")}. ${f("we","주말과 쉬는 날")}.${c("we").length&&s.we.n?` 쉬는 날 하루에 평일 음식을 ${s.we.n}가지까지 미리 만듭니다.`:""}`;
 }
 // 평소에는 지금 값 한 줄만 보이고, '바꾸기'를 누르면 펼친다
@@ -867,7 +876,7 @@ const fold=(k,t,now,body)=>`<div class="fold${isO1(k)?" on":""}"><button class="
 const mealsTxt=v=>v.length===3?"세 끼":[...v].map(m=>MEALS[m]).join("·")||"안 먹음";
 const pNow=p=>[AGE[p.age]?.[0]+(p.g==="m"?" 남":p.g==="f"?" 여":""),"평일 "+mealsTxt(p.wd),"주말 "+mealsTxt(p.we),"간 "+SALT[saltOf(p)],["안 맵게","약간 맵게","맵게"][spOf(p,S.set)],...(p.h||[]).map(k=>FOCUS[k][0])].join(", ");
 const daysTxt=(d,none)=>d.length===7?"날마다":d.length?[...d].sort((a,b)=>(a||7)-(b||7)).map(n=>W[n]).join("·"):none;
-const dayNow=(k,days)=>{const s=S.set,v=s[k],d=days.filter(x=>s.cook.includes(x));return d.length?[daysTxt(d)+" 요리",v.max?v.max+"분 안":"시간 넉넉히",cookLv(s,k)?LV[cookLv(s,k)]+" 솜씨":"솜씨 상관없음"].join(", "):"요리 안 함"};
+const dayNow=(k,days)=>{const s=S.set,v=s[k],d=days.filter(x=>s.cook.includes(x));return d.length?[daysTxt(d)+" 요리",v.max?(s.tby?"손 ":"")+mTxt(v.max)+" 안":"시간 넉넉히",cookLv(s,k)?LV[cookLv(s,k)]+" 솜씨":"솜씨 상관없음"].join(", "):"요리 안 함"};
 function renderSet(){
   const s=S.set,T=[[0,"식구·입맛"],[1,"요리와 차림"],[5,"휴일·기념일"],[2,"냉장고 모양"],[3,"기한"],...(NA?.keyHas?[[6,"AI 열쇠"]]:[]),...(NA?.shareOn?[[7,"부부·함께 쓰기"]]:[]),...(NA?[[4,NA.web?"백업":"알림·백업"]]:[])];
   $("setseg").innerHTML=T.map(([i,t])=>chip(i===setTab,"settab",`data-i="${i}"`,t)).join("");
@@ -913,7 +922,8 @@ function alarmList(){
   if(!S.plan)return out;
   for(let i=0;i<14;i++){const d=addDays(now,i),ml=S.plan.meals[d+"d"],ck=cooksOn(S.plan,S.set,d).filter(b=>!S.plan.cooked[b.key]);
     const cookMe=typeof myTurn!=="function"||myTurn(dayType(d)),shopMe=typeof myTurn!=="function"||myTurn("shop");
-    const hot=F.filter(x=>!isFrz(x)&&(diff(x.exp,d)===1||diff(x.exp,d)===0)).map(x=>x.n);if(hot.length)add(d,o.am,"기한이 거의 다 됐어요",[...new Set(hot)].join(", ")+" 먼저 드세요.");
+    {const t=duNote(d);if(t)add(d,o.am,"기한이 거의 다 됐어요",t)}
+    if(!i){const L=duList(5).filter(x=>x.it.dl===d&&x.k!=="fine"&&x.k!=="old");if(L.length)add(d,o.night,"아직 안 얼린 것이 있어요",L.map(x=>`${x.it.n} ${mdL(x.it.exp)}까지`).join(", ")+". 넣었으면 앱에서 '냉동실에 넣었어요'를 눌러 주세요.")}
     if(shopMe&&buyDay(S.set,d)){let to=d;for(let i=0;i<14&&!buyDay(S.set,addDays(to,1));i++)to=addDays(to,1);const s=shopping(S.plan,S.set,FS(),recs(),now,{day:d,from:d,to});if(s.buy.length)add(addDays(d,-1),o.pm,"내일 받을 재료를 주문하세요",s.buy.length+"가지, 약 "+won(s.sum)+". 새벽배송으로 받으려면 오늘 주문해야 합니다.");if(s.buy.length)add(d,o.am,"오늘은 장보는 날",s.buy.length+"가지, 약 "+won(s.sum)+". "+s.buy.slice(0,6).map(e=>shortN(e.name)).join(", ")+(s.buy.length>6?" 등":""))}
     if(shopMe)for(const x of S.orders)if(x.due===d||addDays(x.due,1)===d)add(d,o.am,x.due===d?"오늘 장 본 것이 와요":"어제 주문한 것 받으셨나요?",x.items.length+"가지: "+x.items.slice(0,6).map(i=>shortN(i.n)).join(", ")+(x.items.length>6?" 등":"")+". 받으면 '배송 완료'만 누르세요. 냉장고에 저절로 들어갑니다.");
     if(cookMe&&(ml||ck.length))add(d,o.pm,ml?"오늘 저녁: "+lead(ml):"오늘 만들 것",(ck.length?"만들 것: "+ck.map(b=>b.r).join(", "):"새로 만들 것은 없어요.")+(ml?" / 상차림: "+ml.d.map(e=>e.r).join(", "):""));
@@ -932,7 +942,8 @@ function cleanR(r){
   if(!nm||!ing.length||!steps.length||steps.some(badTip))return null;
   const cats={};for(const [k,v] of Object.entries(r.cats||{}))if(CATS[v]&&ing.some(x=>x[0]===k))cats[k]=v;
   const L=Array.isArray(r.life)?[n(r.life[0],0,4,2),n(r.life[1],0,90,0)]:undefined,nut=Array.isArray(r.nut)&&r.nut.length===4&&r.nut.every(x=>x>=0&&x<3000)?r.nut.map(Number):undefined;
-  return {ro:String(r.ro||"").replace(/[^BSAEP]/g,"").slice(0,3)||"B",cu:CUI.includes(r.cu)?r.cu:"한",y:n(r.y,1,4,2),rc:r.rc?1:0,w:[],life:L,nut,n:nm,p:PNAME[r.p]?r.p:"veg",t:n(r.t,1,600,30),h:n(r.h,0,2,1),m:String(r.m||"").replace(/[^bld]/g,"")||"ld",pr:n(r.pr,0,2,1),sv:n(r.sv,1,20,2),fz:n(r.fz,0,90,0),ing,cats,s:str(r.s,300),steps,rh:str(r.rh,80),own:1,raw:r.raw?1:0};
+  const mk={};for(const [k,v] of Object.entries(r.mk||{}))if(KIND[k]?.[v]&&ing.some(x=>x[0]===k))mk[k]=v;   // 요리가 정해 둔 부위·종류
+  return {ro:String(r.ro||"").replace(/[^BSAEP]/g,"").slice(0,3)||"B",cu:CUI.includes(r.cu)?r.cu:"한",y:n(r.y,1,4,2),rc:r.rc?1:0,w:[],life:L,nut,n:nm,p:PNAME[r.p]?r.p:"veg",t:n(r.t,1,600,30),h:n(r.h,0,2,1),m:String(r.m||"").replace(/[^bld]/g,"")||"ld",pr:n(r.pr,0,2,1),sv:n(r.sv,1,20,2),fz:n(r.fz,0,90,0),ing,cats,s:str(r.s,300),steps,rh:str(r.rh,80),own:1,raw:r.raw?1:0,...(Object.keys(mk).length?{mk}:{})};
 }
 function takeLearn(o){
   let n=0,skip=0;const w0=MWORD.length;
@@ -1180,7 +1191,7 @@ ${(d=>d?`<div class="tips"><span><b>${md(d.d)} ${esc(d.s||"")} 주문에서 배�
   },
   swap(){
     const add=SH.i<0,hc=homeCan(DAY(SH.k)),c0=candidates(S.plan,SH.k,SH.i,S.set,FS(),recs(),today(),add?SH.ro:undefined,400),wy=Object.keys(WAYS).filter(k=>c0.some(r=>wayOf(r).includes(k))),c1=SH.way?c0.filter(r=>wayOf(r).includes(SH.way)):c0,c=hc?[...c1.filter(hc),...c1.filter(r=>!hc(r))].slice(0,16):c1.slice(0,14);
-    return `<div class="row"><h2 class="grow">${add?"요리 추가":esc(S.plan.meals[SH.k].d[SH.i].r)+" 대신"}</h2><button data-act="close">닫기</button></div>${add?`<div class="chips">${["B","S","A"].map(x=>chip(SH.ro===x,"addro",`data-v="${x}"`,ROLE[x])).join("")}</div>`:""}`+`<input class="field" id="dish-q" placeholder="원하는 요리 찾기 (예: 로스트 치킨)" autocomplete="off" aria-label="원하는 요리 찾기" maxlength="30" value="${esc(SH.dq||"")}"><div id="dish-out" aria-live="polite">${dishOut()}</div><div id="dish-more" class="col" ${SH.dq?"hidden":""}>`+(wy.length>1||SH.way?`<div class="chips scroll">${wy.map(k=>chip(SH.way===k,"swway",`data-k="${k}"`,WAYS[k][0])).join("")}</div>`:"")+(c.map(r=>`<button data-act="setrec" data-n="${esc(r.n)}" style="text-align:left"><span class="row"><b class="grow" style="flex-basis:100%">${esc(r.n)}</b>${hc?homeTag(r,DAY(SH.k)):""}${r.my?'<span class="pill ok">내 레시피</span>':""}<span class="pill plain">${CUN[r.cu]}</span><span class="pill plain">${r.t}분</span><span class="pill plain">${won(dishWon(r)[0])}</span></span></button>`).join("")||"<p>조건에 맞는 다른 요리가 없습니다.</p>")+"</div>";
+    return `<div class="row"><h2 class="grow">${add?"요리 추가":esc(S.plan.meals[SH.k].d[SH.i].r)+" 대신"}</h2><button data-act="close">닫기</button></div>${add?`<div class="chips">${["B","S","A"].map(x=>chip(SH.ro===x,"addro",`data-v="${x}"`,ROLE[x])).join("")}</div>`:""}`+`<input class="field" id="dish-q" placeholder="원하는 요리 찾기 (예: 로스트 치킨)" autocomplete="off" aria-label="원하는 요리 찾기" maxlength="30" value="${esc(SH.dq||"")}"><div id="dish-out" aria-live="polite">${dishOut()}</div><div id="dish-more" class="col" ${SH.dq?"hidden":""}>`+(wy.length>1||SH.way?`<div class="chips scroll">${wy.map(k=>chip(SH.way===k,"swway",`data-k="${k}"`,WAYS[k][0])).join("")}</div>`:"")+(c.map(r=>`<button data-act="setrec" data-n="${esc(r.n)}" style="text-align:left"><span class="row"><b class="grow" style="flex-basis:100%">${esc(r.n)}</b>${hc?homeTag(r,DAY(SH.k)):""}${r.my?'<span class="pill ok">내 레시피</span>':""}<span class="pill plain">${CUN[r.cu]}</span><span class="pill plain">${tTxt(r)}</span><span class="pill plain">${won(dishWon(r)[0])}</span></span></button>`).join("")||"<p>조건에 맞는 다른 요리가 없습니다.</p>")+"</div>";
   },
   alts(){
     const cur=S.plan.meals[SH.k],line=(ml,p)=>{const u=mealNut(ml),t=ml.d.filter(e=>isDish(e)&&e.st==="fresh").reduce((x,e)=>x+(recOf(e.r)?.t||0),0);return `약 ${Math.round(u.n[0]/10)*10}kcal · ${won(mealWon(p,S.set,SH.k).one)}${t?` · 요리 ${t}분`:""}`},hc=homeCan(DAY(SH.k)),hm=ml=>hc?(L=>L.length?` · ${esc(L.slice(0,2).join(", "))} 재료를 사야 함`:" · <b>집에 있는 재료로 됨</b>")(ml.d.filter(e=>isDish(e)&&recOf(e.r)&&!hc(recOf(e.r))).map(e=>e.r)):"";
@@ -1194,7 +1205,7 @@ ${(d=>d?`<div class="tips"><span><b>${md(d.d)} ${esc(d.s||"")} 주문에서 배�
     return `<div class="row"><h2 class="grow">${dn(DAY(k))} ${MEALS[MEAL(k)]}, 요리 못 하는 날</h2><button data-act="close">닫기</button></div>
 ${fr.length?`<div class="card"><b>하려던 요리: ${fr.map(e=>esc(e.r)).join(", ")}</b><div class="chips">${SH.can?chip(!!to,"nocto",'data-v="1"',`${roJ(`${dn(DAY(SH.can))} ${MEALS[MEAL(SH.can)]}`)} 미루기`):""}${chip(!to,"nocto",'data-v=""',"이번에는 빼기")}</div><p class="note">${SH.can?"미루면 뒤 메뉴도 차례로 밀려서 사 둔 재료를 버리지 않습니다.":"가까운 날에 옮길 자리가 없어 식단에서 뺍니다."}</p></div>`:""}
 <button data-act="skipmeal">집에서 안 먹어요 (외식, 배달)</button>
-${H.length?`<h3>먼저, 10분이면 되는 집밥</h3>${H.map(x=>`<button data-act="nocgo" data-n="${esc(x.r.n)}" style="text-align:left"><span class="row"><b class="grow">${esc(x.r.n)}</b><span class="pill plain">${x.r.t}분</span></span><span class="note">${x.m?"없는 재료 "+x.m+"가지: "+x.r.ing.filter(([n])=>!inFridge(F,n,DAY(k))).map(y=>esc(y[0])).join(", "):"재료가 다 있습니다"}</span></button>`).join("")}`:""}
+${H.length?`<h3>먼저, 10분이면 되는 집밥</h3>${H.map(x=>`<button data-act="nocgo" data-n="${esc(x.r.n)}" style="text-align:left"><span class="row"><b class="grow">${esc(x.r.n)}</b><span class="pill plain">${tTxt(x.r)}</span></span><span class="note">${x.m?"없는 재료 "+x.m+"가지: "+x.r.ing.filter(([n])=>!inFridge(F,n,DAY(k))).map(y=>esc(y[0])).join(", "):"재료가 다 있습니다"}</span></button>`).join("")}`:""}
 <h3>냉동·간편식, 몸에 나은 것부터</h3><p class="note">${used?`이레 사이 ${used}번 썼습니다. `:""}${over?`정해 둔 한 주 ${mx}번을 채웠으니 되도록 위의 집밥으로 드세요.`:`한 주 ${mx}번까지로 정해 두었습니다.`} 숫자는 어른 한 사람 몫의 어림값이고 제품마다 다르니 포장을 보세요.${S.set.avoid.length||S.set.avoidMore.length?" 완제품은 속 재료가 제품마다 다릅니다. <b>알레르기가 있으면 포장의 알레르기 표시를 꼭 확인하세요.</b>":""}</p>${over?`<details><summary>그래도 냉동·간편식 고르기</summary><div class="col" style="margin-top:8px">${body}</div></details>`:body}`;
   },
   lack(){
@@ -1277,7 +1288,7 @@ function drawCook(){
   let h=`<div class="row"><h2 class="grow">${esc(r.n)}</h2><button data-act="ckclose">닫기</button></div><div class="bar"><i style="width:${(i+1)/N*100}%"></i></div>`;
   const low=lvNow()===1||lvNow()===2;
   if(i<0&&low)h+=`<div class="tips"><span>불을 켜기 전에 아래 재료를 모두 썰고 양념을 재어 놓으세요. 급할 일이 없어집니다.</span></div>`;
-  if(i<0)h+=`<div class="row"><span class="pill plain">${lvTime(r,lvNow())}분</span>${lvPill(r)}${heatPill(r)}${wayPills(r)}${r.pr===2?'<span class="pill ice">냉동 가능</span>':""}</div>${recLink(r)}${r.q?"":`<button data-act="myedit" data-n="${esc(r.n)}">${r.my?"고친 레시피 다시 고치기":"내 방식으로 고치기"}</button><button data-act="seaedit" data-n="${esc(r.n)}">조미료 양 바꾸기</button>`}${r.my?`<p class="note">내가 고친 레시피입니다.${r.memo?"":" 원래대로 되돌리려면 위 단추를 누르세요."}</p>${r.memo?`<div class="tips"><span><b>메모</b> ${esc(r.memo)}</span></div>`:""}`:recNote(r)+(r.vk&&!stdName(srcOf(r))?'<p class="note">영상 설명과 자막을 처음부터 끝까지 다시 맞춰 본 레시피입니다.</p>':"")}${(h=>h.length?`<div class="tips"><span><b>확인이 필요한 레시피입니다.</b> ${esc(h.join(". "))}. 고치기 전에는 식단에 저절로 넣지 않습니다.</span></div>`:"")(holes(r))}${CK.pk?pkTag(r.n)+(CK.pk.t==="M"&&CK.pk.h?`<p class="note">앞의 ${CK.pk.h}단계는 이미 했으니 다음을 누르면 ${CK.pk.h+1}단계부터 나옵니다.</p>`:""):""}<div class="row"><b class="grow">만들 양</b>${stepper("ckx","",CK.x,"분량","인분")}</div>${whyBox(WB,CK.x)}
+  if(i<0)h+=`<div class="row">${lvPill(r)}${heatPill(r)}${wayPills(r)}${r.pr===2?'<span class="pill ice">냉동 가능</span>':""}</div>${tBox(r,lvNow())}${recLink(r)}${r.q?"":`<button data-act="myedit" data-n="${esc(r.n)}">${r.my?"고친 레시피 다시 고치기":"내 방식으로 고치기"}</button><button data-act="seaedit" data-n="${esc(r.n)}">조미료 양 바꾸기</button>`}${r.my?`<p class="note">내가 고친 레시피입니다.${r.memo?"":" 원래대로 되돌리려면 위 단추를 누르세요."}</p>${r.memo?`<div class="tips"><span><b>메모</b> ${esc(r.memo)}</span></div>`:""}`:recNote(r)+(r.vk&&!stdName(srcOf(r))?'<p class="note">영상 설명과 자막을 처음부터 끝까지 다시 맞춰 본 레시피입니다.</p>':"")}${(h=>h.length?`<div class="tips"><span><b>확인이 필요한 레시피입니다.</b> ${esc(h.join(". "))}. 고치기 전에는 식단에 저절로 넣지 않습니다.</span></div>`:"")(holes(r))}${CK.pk?pkTag(r.n)+(CK.pk.t==="M"&&CK.pk.h?`<p class="note">앞의 ${CK.pk.h}단계는 이미 했으니 다음을 누르면 ${CK.pk.h+1}단계부터 나옵니다.</p>`:""):""}<div class="row"><b class="grow">만들 양</b>${stepper("ckx","",CK.x,"분량","인분")}</div>${whyBox(WB,CK.x)}
 ${dishLine(r)}${toolNeed(r).length?`<p class="note">쓰는 도구: ${toolNeed(r).map(x=>toolNames(x[0])).join(", ")}</p>`:""}${[...toolTips(r,S.set),...RT,...CT].length?`<div class="tips">${[...toolTips(r,S.set),...RT,...CT].map(t=>`<span>${t}</span>`).join("")}</div>`:""}${TC.length?`<div class="card taste"><h3>우리 식구 간과 맵기</h3>${TC.map(t=>`<p>${t}</p>`).join("")}</div>`:""}${(s=>s&&Object.keys(s).length?`<div class="tips">${Object.keys(s).map(n=>`<span>${s[n]?`<b>${esc(nameIn(r,n).s)}</b> 대신 <b>${esc(s[n])}</b>${ALTHOW[n]?". "+ALTHOW[n]:""}`:`<b>${esc(nameIn(r,n).s)}</b> 빼고 만들기`}</span>`).join("")}</div>`:"")(S.plan?.sub?.[CK.b])}${(M=>M.length?`<div class="card"><h3>집에 없는 재료</h3><p style="margin:0">${M.map(x=>esc(x.nm)).join(", ")}</p>${missBtn(M,CK.b)}</div>`:"")(CK.b?missOf(r,CK.b,CK.x,CK.b.slice(0,10)):[])}${CK.b?subKeep(CK.b):""}${tipsFor(r)}<div class="card checks"><h3>재료 (${CK.x}인분)</h3>${ingB(S.plan,CK.b,r).map(([n,q,u],j)=>{const t=CK.ft[n],no=t&&!t.f;return `<label><input type="checkbox" data-got="${j}" ${CK.got[j]?"checked":""}><span>${no?`<s>${esc(nameIn(r,n).s)}</s>`:ingNm(r,n)}${n==="닭고기"&&r.dn?` <small class="note">정육(뼈 없는 살). 뼈 있는 닭이면 ${esc(fmtQty(r.bw*f,"g"))}</small>`:""}${sortWhy(r,n)}${(t=>t?`<br><small class="note">${esc(t)}</small>`:"")(no?"":[kSub(r,n),kTip(r,n)].filter(Boolean).join(". "))}${no?`<br><small class="note">${t.sw?esc(t.sw)+"로 대신하세요":"빼고 만드세요"}. 없거나 조금만 써서 사지 않았습니다</small>`:t?`<br><small class="note">있는 양에 맞춰 ${t.f>1?"늘렸습니다":"줄였습니다"}</small>`:""}${vegIng(n,S.set)?`<br><small class="note">${vegIng(n,S.set)}</small>`:""}${(L=>L.length?`<br><small class="note">집에 ${L.every(known)?exTxt(haveId(n,r),L.reduce((a,x)=>a+x.g,0)):"있음"}</small>`:"")(hvL(n,r))}</span><span class="note" style="margin-left:auto;white-space:nowrap">${q>0?esc(fmtQty(q*f*(no?1:t?.f||1),u)):"적당히"}</span></label>`}).join("")}${(L=>L.length?`<details class="cuth"><summary>양념 가려 쓰기</summary>${L.map(x=>`<p class="note">${esc(x)}</p>`).join("")}</details>`:"")(vegOnly(S.set)?[]:seaTip(r))}${r.s?`<p class="note">순서에 나오는 양념과 물 양은 ${CK.x}인분에 맞춰 바꿔 적었습니다.${r.est?ESTOK[r.n]?" 원본 영상에 양념 양이 없어, 같은 요리를 하는 다른 유튜브 영상 여러 편의 보통 양으로 맞췄습니다.":" 원본 영상에 양념 양이 없어 어림한 값이니 간을 보며 맞추세요.":""}${sk>2?" 양이 많을 때 물은 조금 덜 넣고 보며 더하세요.":""}</p>`:""}${r.dt?'<p class="note">양과 순서는 원본을 따르고, 손질과 불, 시간, 요령은 보통 하는 방법으로 자세히 덧붙였습니다. 원본에 없던 양념 양은 어림한 값입니다.</p>':""}${seaRowsOf(r,CK.x).h}${r.dn?`<p class="note"><b>정육에 맞춰 바꿨습니다.</b> 살은 뼈 있는 닭 무게의 65%쯤으로 잡았습니다.${r.dg?" 순서는 원본 그대로이니, 끓이거나 굽는 시간을 3분의 2쯤으로 줄이고 속까지 익었는지 잘라 보세요.":" 뼈가 없어 익히는 시간도 줄였습니다."}</p>`:""}</div>${prepCard(r,IB,f)}${rec?.gen?'<p class="note">재료는 영상 설명에서 가져왔고, 순서는 영상에 글로 없어 일반 조리법으로 채웠습니다. 처음 만들 때는 영상을 함께 보세요.</p>':rec?.chk?'<p class="note">검색으로 찾아 정리한 내용이라 원본과 다를 수 있습니다.</p>':""}<button class="primary" data-act="ckgo" data-d="1">요리 시작</button>`;
   else{
     const m=stepMin(r.steps[i])||stepHow(r,i)?.m||0,PL=prepList(r,IB);
@@ -1616,7 +1627,7 @@ const A={
   freezeall(){const a=atRisk(S.plan,S.set,F,recs(),near()).filter(x=>x.freeze);a.forEach(x=>freeze(x.it));render();toast(a.length+"가지를 냉동실로 옮겼습니다.")},
   usefirst(e){const it=F.find(x=>x.id===e.dataset.id),u=useFirst(S.plan,it,S.set,F,recs(),near());if(!u)return toast("기한 전에 요리하는 날이 없거나 맞는 요리가 없습니다.");
     setDish(S.plan,u.k,u.i,u.r.n,S.set,near());setSave();toast(dn(DAY(u.k))+" "+MEALS[MEAL(u.k)]+"에 "+u.r.n+" 넣었습니다.")},
-  toss(){const a=F.filter(i=>i.exp<near());a.forEach(rmItem);render();toast(a.length+"개를 뺐습니다.",()=>{a.forEach(addItem);render()})},
+  toss(){const a=F.filter(i=>i.exp<near()),w0=S.set.waste;a.forEach(i=>{duWaste(i);rmItem(i)});render();toast(a.length+"개를 버린 것으로 적었습니다.",()=>{S.set.waste=w0||[];a.forEach(addItem);render()})},
   undo(){const f=undoFn;undoFn=null;try{$("toast").hidePopover()}catch(e){}if(f){wMute=1;clearTimeout(wGo);wGo=0;f();wAsk()}},
   stock(){
     // 체크한 것을 넣는다. 뒤쪽 날에 쓸 고기·생선은 얼릴 몫을 냉동실에 따로 넣는다
@@ -1646,6 +1657,7 @@ const A={
   copy(){const t=tripList().map(t=>{const s=t.s;return s.buy.length?(t.each?"":"["+(t.of>1&&!t.gap?t.no+"차 주문, "+W[dow(t.day)]+"요일 "+md(t.day)+" 받을 것":t.rng?md(t.from)+"~"+md(t.to)+" 먹을 것":t.gap?"오늘부터 "+W[dow(t.to)]+"요일까지":W[dow(t.day)]+"요일 "+md(t.day))+"]\n")+s.buy.map(e=>"- "+showN(e.name)+(buyAs(e.name)&&!kn(e.name)?"("+buyAs(e.name)+")":"")+" "+(e.w&&!e.ev?packText(e.w[2],e.w[1]):e.text)+(t.each?" ("+W[dow(e.first)]+"요일 전)":e.fzText?" ("+(e.fzText==="모두"?"":e.fzText+" ")+"얼리기)":"")).join("\n")+(s.sum?"\n모두 약 "+won(s.sum):""):""}).filter(Boolean).join("\n\n")||"살 재료 없음";
     (NA?Promise.resolve(NA.copy(t)):navigator.clipboard.writeText(t)).then(()=>toast("장보기 목록을 복사했습니다."),()=>toast("복사가 막혀 있습니다. 목록을 길게 눌러 복사해 주세요."))},
   recf(e){recF=e.dataset.k;recN=8;renderRecs()},
+  rectime(e){recT=+e.dataset.i;recN=8;renderRecs()},
   recway(e){recW=e.dataset.k;recN=8;renderRecs()},
   wayset(e){const v=e.dataset.v,o=S.set.way||[];S.set.way=o.includes(v)?o.filter(x=>x!==v):[...o,v];replan(S.set.way.length?`${S.set.way.map(k=>WAYS[k][0]).join(", ")} 요리를 조금 더 자주 넣어 다시 짰습니다.`:"방식을 가리지 않고 다시 짰습니다.")},
   swway(e){SH.way=SH.way===e.dataset.k?"":e.dataset.k;drawSheet()},
@@ -1768,6 +1780,7 @@ const A={
   chdel(e){const id=e.dataset.id,gone=RC.filter(x=>x.r?.ch===id),c=S.chans.find(x=>x.id===id);S.chans=S.chans.filter(x=>x!==c);setChans(S.chans);RC=RC.filter(x=>!gone.includes(x));gone.forEach(x=>{if(!x.pack)dropR(x)});if(gone.some(x=>x.pack))setPack(id,true);
     purge(gone.map(x=>x.r.n));ensurePlan();setSave();toast(c.name+"과 모은 요리를 지웠습니다.",()=>{S.chans=[...S.chans,c];setChans(S.chans);setPack(id,false);gone.forEach(x=>{RC.push(x);if(!x.pack)saveR(x)});setSave()})},
   daylv(e){const k=e.dataset.k;S.set[k]={...S.set[k],lv:+e.dataset.i};replan("요리 솜씨에 맞춰 식단을 다시 짰습니다.")},
+  daytby(e){S.set.tby=+e.dataset.i;replan(S.set.tby?"손이 가는 시간만 세어 식단을 다시 짰습니다.":"모두 걸리는 시간으로 식단을 다시 짰습니다.")},
   daymax(e){const k=e.dataset.k;S.set[k]={...S.set[k],max:+e.dataset.i};replan("요리 시간에 맞춰 식단을 다시 짰습니다.")},
   noti(e){S.set.noti={...S.set.noti,[e.dataset.k]:+e.dataset.i};setSave()},askn(){NA.askNoti()},testn(){NA.testNoti();toast("5초 뒤에 알림이 옵니다. 앱을 나가서 기다려 보세요.")},
   srcset(e){S.set.src=e.dataset.v;replan(e.dataset.v==="all"?"모든 요리로 다시 짰습니다.":"배운 요리로 다시 짰습니다.")},
@@ -1850,7 +1863,7 @@ function storeMade(o){
 }
 // 지운 레시피를 아직 안 만든 식단에서 뺀다
 function purge(names){for(const [k,ml] of Object.entries(S.plan.meals)){ml.d=ml.d.filter(e=>!names.includes(e.r)||S.plan.cooked[bk(e)]);if(!ml.d.some(isDish))delete S.plan.meals[k]}}
-Object.assign(A,GOTACT,KNOWACT,SLIDEACT,TVACT,MPACT,AMTACT,MYACT,SEEKACT,SEAACT,HOWACT,REALACT,MENUACT,WISHACT,AGACT,NOACT,DICTACT,PINACT);
+Object.assign(A,GOTACT,KNOWACT,SLIDEACT,TVACT,MPACT,AMTACT,MYACT,SEEKACT,SEAACT,HOWACT,REALACT,MENUACT,WISHACT,AGACT,NOACT,DICTACT,PINACT,DUEACT);
 document.addEventListener("click",e=>{
   const pz=e.target.closest("[data-pz]");if(pz&&!e.target.closest(".pin")&&SH?.t==="photo"){
     const r=pz.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;let b=null,bd=26;   // 손가락이 살짝 빗나가도 가까운 표시를 고른다

@@ -13,7 +13,7 @@ function seekDish(q,ok,n=8){
   const top=Math.max(0,...R.map(x=>x[0]));if(top>=9)for(let i=R.length;i--;)if(R[i][0]<5)R.splice(i,1);   // 이름이 맞는 것이 있으면 조리법만 비슷한 것은 뺀다
   return R.sort((a,b)=>b[0]-a[0]||a[1].n.length-b[1].n.length).slice(0,n).map(x=>x[1]);
 }
-const dishRows=(L,act)=>L.map(r=>`<button class="krow" data-act="${act}" data-n="${esc(r.n)}"><b>${esc(r.n)}</b><span>${porOf(r.n)>0?"만들어 둔 것 있음":r.t+"분"}${learned(r)||S.set.did?.[r.n]?"":r.lib?" · 공공 레시피":" · 앱 기본 요리"}</span></button>`).join("");
+const dishRows=(L,act)=>L.map(r=>`<button class="krow" data-act="${act}" data-n="${esc(r.n)}"><b>${esc(r.n)}</b><span>${porOf(r.n)>0?"만들어 둔 것 있음":tTxt(r)}${learned(r)||S.set.did?.[r.n]?"":r.lib?" · 공공 레시피":" · 앱 기본 요리"}</span></button>`).join("");
 const cp=x=>JSON.parse(JSON.stringify(x)),dNm=d=>({0:"오늘",1:"어제",2:"그제"})[diff(today(),d)]||dn(d),kNm=k=>dNm(DAY(k))+" "+MEALS[MEAL(k)],recAt=k=>S.plan.rec?.[k],hours=k=>DAY(k)<=today();
 const porOf=n=>F.reduce((a,i)=>a+(i.kind==="dish"&&i.n===n?i.por:0),0);
 // 만들어 둔 음식에서 먹은 만큼 줄이고, 되돌릴 수 있게 얼마나 줄었는지 돌려준다
