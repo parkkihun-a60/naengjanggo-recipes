@@ -639,19 +639,24 @@ function packFit(plan,set,F,recs,now){const HV={};
     for(const n in carry)if(!nx[n]&&!I[n])nx[n]=carry[n];
     carry=nx;
   }
+  // 모자란 재료를 여러 요리가 나눠 쓸 때: 그 재료가 중심인 요리부터 채우고, 조금 쓰는 요리에서 줄인다. 모두 합친 양은 그대로다
+  if(typeof essOf==="function")for(const t in T)for(const e of Object.values(T[t])){const f=e.fu??e.f;if(e.bad||e.skip||e.lk||!(f>0&&f<.96)||e.B.length<2)continue;
+    const main=b=>{const r=recs.find(x=>x.n===b.r);return !!r&&essOf(r).some(g=>g.length===1&&g[0]===e.n)},U=e.B.filter(b=>lock[b.key]?.[e.n]===undefined),A=U.filter(main),Z=U.filter(b=>!A.includes(b)),w=L=>L.reduce((a,b)=>a+b.g,0);if(!A.length||!Z.length)continue;
+    const ga=w(A),gz=w(Z),all=(ga+gz)*f,fa=Math.min(1,(all-gz*Math.min(f,.45))/ga),fz=(all-ga*fa)/gz;if(fa<=f+.03)continue;e.fb={};for(const b of A)e.fb[b.key]=fa;for(const b of Z)e.fb[b.key]=fz}
   return T;
 }
 // 이 요리에서 재료마다 곱할 배수. 0이면 사지 않은 재료
 function fitOf(plan,set,F,recs,now,key){
   const L=plan.fit?.[key]||{},o={},T=packFit(plan,set,F,recs,now);
-  for(const t in T)for(const e of Object.values(T[t]))if(e.B.some(b=>b.key===key)){if(e.skip)o[e.n]={f:0,sw:e.sw};else if((e.fu??e.f)&&Math.abs((e.fu??e.f)-1)>.04)o[e.n]={f:e.fu??e.f}}
+  for(const t in T)for(const e of Object.values(T[t]))if(e.B.some(b=>b.key===key)){const v=e.fb?.[key]??e.fu??e.f;if(e.skip)o[e.n]={f:0,sw:e.sw};else if(v&&Math.abs(v-1)>.04)o[e.n]={f:v}}
   for(const n in L)o[n]=L[n]?{f:L[n]}:{f:0,sw:o[n]?.sw||""};
   // 요리의 중심 재료(프리타타의 달걀)는 집에 있으면 줄이지 않는다. 줄이는 것은 고명처럼 조금 쓰는 요리에서 한다
   const r=typeof essOf==="function"&&recs.find(x=>x.n===key.slice(11)),E=r?.ing?essOf(r).filter(g=>g.length===1).map(g=>g[0]):[];
   for(const n of E)if(o[n]?.f>0&&o[n].f<.9){
-    const U=[];for(const t in T)for(const e of Object.values(T[t]))if(e.n===n&&!e.bad)for(const b of e.B)U.push({...b,f:plan.fit?.[b.key]?.[n]??e.fu??e.f??1});
+    const U=[];for(const t in T)for(const e of Object.values(T[t]))if(e.n===n&&!e.bad)for(const b of e.B)U.push({...b,h:e.home?1:e.hs?e.hs/e.g:plan.fit?.[b.key]?.[n]!==undefined&&!e.k?1:0,f:plan.fit?.[b.key]?.[n]??e.fb?.[b.key]??e.fu??e.f??1});
     const me=U.find(b=>b.key===key);if(!me)continue;const st=leftG(F,n,me.c);if(!(st>0))continue;
-    const av=st-U.filter(b=>b.key!==key&&(b.c<me.c||b.c===me.c&&b.key<key)).reduce((a,b)=>a+b.g*b.f,0),f=Math.min(1,av/me.g);
+    // 다른 요리가 쓰기로 한 양을 모두 뺀 다음 정말 남는 것만 더한다. 요리마다 따로 되돌리면 합이 집에 있는 양을 넘는다
+    const av=st-U.filter(b=>b.key!==key).reduce((a,b)=>a+b.g*b.f*(b.h||0),0)-U.filter(b=>b.key!==key&&b.f<.9&&(b.c<me.c||b.c===me.c&&b.key<key)&&(r=>r&&essOf(r).some(g=>g.length===1&&g[0]===n))(recs.find(x=>x.n===b.r))).reduce((a,b)=>a+b.g*(1-b.f),0),f=Math.min(1,av/me.g);
     if(f>o[n].f+.04){if(f>.96)delete o[n];else o[n]={f:Math.round(f*100)/100}}
   }
   return o;
@@ -663,7 +668,7 @@ function lockFit(plan,set,F,recs,now,day=now,sure=0){   // sure: 정말 산 것(
   if(!T[day]||!sure&&day===now&&!buyDay(set,now)&&set.rng?.from!==now)return;
   // 어느 종류를 어느 요리에 쓰려고 샀는지 적어 둔다. 받은 뒤 다른 요리가 먼저 가져가 다시 사는 일이 없게
   const kd=plan.kd=plan.kd||{};for(const k in kd)if(k.slice(0,10)<addDays(now,-9))delete kd[k];for(const e of Object.values(T[day]))if(e.kd)for(const b of e.B)kd[b.key+"|"+e.n]=e.kd;
-  for(const e of Object.values(T[day]))for(const b of e.B)if(o[b.key]?.[e.n]===undefined){const f=e.fu??e.f;if(e.skip||f&&Math.abs(f-1)>.04)(o[b.key]=o[b.key]||{})[e.n]=e.skip?0:Math.round(f*100)/100}
+  for(const e of Object.values(T[day]))for(const b of e.B)if(o[b.key]?.[e.n]===undefined){const f=e.fb?.[b.key]??e.fu??e.f;if(e.skip||f&&Math.abs(f-1)>.04)(o[b.key]=o[b.key]||{})[e.n]=e.skip?0:Math.round(f*100)/100}
 }
 // 식단을 짤 때: 이미 뜯은 포장을 쓰면 더하고, 조금 쓰자고 새로 뜯으면 뺀다
 const ledKey=(set,c,now)=>shopOf(set).length?boughtOn(set,c,now):addDays(c,-((dow(c)+6)%7));
@@ -731,21 +736,23 @@ function shopping(plan,set,F,recs,now,trip){
   // 집에 있는 것으로 되는지. 조금 모자라면 e.part에 있는 양을 적어 두고 모자란 만큼만 산다
   const took={};   // 같은 고기를 부위별로 나눴을 때 앞에서 쓰기로 한 집에 있는 양
   const atHome=e=>{
-    if(e.pk?.hf){const k=hn(e.name),g=gramOf(e.name,e.q||0,e.u);took[k]=(took[k]||0)+g*e.pk.hf;e.hg=leftG(F,e.name,e.first,1);if(e.hg===Infinity)e.hg=0;e.q*=e.pk.hf;e.us.forEach(x=>{if(!x.fv)x.q*=e.pk.fu??e.pk.hf});e.text=txt(e.q,e.u);return true}
+    if(e.pk?.hf){const k=hn(e.name),g=gramOf(e.name,e.q||0,e.u);took[k]=(took[k]||0)+g*e.pk.hf;e.hg=leftG(F,e.name,e.first,1);if(e.hg===Infinity)e.hg=0;e.q*=e.pk.hf;e.us.forEach(x=>{if(!x.fv)x.q*=e.pk.fb?.[x.key]??e.pk.fu??e.pk.hf});e.text=txt(e.q,e.u);return true}
     const n=hn(e.name),b1=bn(e.name),tk=took[n]||0,a0=leftG(F,e.name,e.first,1),a=a0===null?null:Math.max(0,a0-tk);if(a===null||tk&&!a)return false;if(a===Infinity)return !before.has(n)||mine(n);
     const g=gramOf(e.name,e.q||0,e.u)*(e.pk?.lf??1);if(!g)return a>0;const own=leftG(F.filter(i=>i.tr>=T.from||i.from>=T.from),e.name,e.first,1)||0,free=own>=a?a:own+Math.max(0,a-own-(bef[n]||0));e.hg=free;
     const B=e.pk?.B?.length&&e.pk.B.map(b=>({c:b.c,g:b.g*(plan.fit?.[b.key]?.[b1]??1)})),ok=B?Math.min(free,coverG(F,e.name,B,(own?0:bef[n]||0)+tk,1)+(e.pk.baby||0)):free;
     if(ok>=g*.88){took[n]=tk+g;return true}if(ok>g*.12){e.part=ok;took[n]=tk+ok}return false};
   const buy=[],have=[],order=Object.keys(CATS),txt=(q,u)=>/^(g|ml)$/.test(u)?fmtQty(q,"g").replace("g",u):Math.ceil(q-.15)+u;
   // 같은 재료가 g과 개처럼 두 단위로 나뉘면 낱개 단위로 합친다
+  // 우유처럼 어떤 요리는 g, 어떤 요리는 ml로 적힌 것도 한 줄로 합친다. 두 줄로 두면 줄마다 한 팩씩 두 번 산다
   for(const e of Object.values(need)){
-    if(!/^(g|ml)$/.test(e.u))continue;const t=Object.values(need).find(x=>x!==e&&x.name===e.name&&UNIT[bn(x.name)+x.u]);if(!t)continue;
-    const k=1/UNIT[bn(t.name)+t.u];t.q+=e.q*k;t.fz+=e.fz*k;t.us.push(...e.us.map(x=>({...x,q:x.q*k})));if(e.baby)t.baby=(t.baby||0)+e.baby;if(e.first<t.first)t.first=e.first;t.late=[t.late,e.late].filter(Boolean).sort()[0]||"";t.days=[...new Set([...t.days,...e.days])];t.dishes=[...new Set([...t.dishes,...e.dishes])];delete need[e.name+"|"+e.u];
+    if(need[e.name+"|"+e.u]!==e)continue;const S1=Object.values(need).filter(x=>x!==e&&x.name===e.name);if(!S1.length)continue;
+    const gm=/^(g|ml)$/,t=S1.find(x=>UNIT[bn(x.name)+x.u])||S1[0];if(gm.test(t.u)&&!gm.test(e.u)&&UNIT[bn(e.name)+e.u])continue;
+    const ge=gramOf(e.name,1,e.u),gt=gramOf(t.name,1,t.u),k=ge&&gt?ge/gt:1;t.q+=e.q*k;t.fz+=e.fz*k;t.us.push(...e.us.map(x=>({...x,q:x.q*k})));if(e.baby)t.baby=(t.baby||0)+e.baby;if(e.first<t.first)t.first=e.first;t.late=[t.late,e.late].filter(Boolean).sort()[0]||"";t.days=[...new Set([...t.days,...e.days])];t.dishes=[...new Set([...t.dishes,...e.dishes])];delete need[e.name+"|"+e.u];
   }
   for(const e of Object.values(need)){e.days.sort();e.text=e.q>0?txt(e.q,e.u):"적당히";if(e.fz)e.fzText=e.fz>=e.q*.95?"모두":txt(e.fz,e.u);const x=PF[T.each?now:T.from]?.[e.name];if(x&&!x.bad){e.pk=x}
     if(e.pk?.skip)skip.push(e);else if(e.pk?.from)old.push(e);else(atHome(e)?have:buy).push(e)}
   for(let d=T.from;d<=T.to;d=addDays(d,1))for(const e of eventsOn(set,d))for(const n of e.buy||[])if([..."bld"].some(m=>eaters(set,plan,d+m).length))buy.push({name:n,q:1,u:"개",first:d,days:[d],fz:0,dishes:[e.n],cat:"가공·반찬",text:e.n,ev:1});
-  let sum=0,unk=0;for(const e of buy){const p=e.pk?.k&&priceOf(e.name);e.w=p?[e.pk.k*p[0],e.pk.k,p[2]]:buyWon(e.name,e.part?e.q*Math.max(.05,(e.pk?.lf??1)-e.part/gramOf(e.name,e.q,e.u)):e.q,e.u);if(e.pk?.f&&Math.abs(e.pk.f-1)>.04&&!e.pk.lk){const bq=e.baby?(e.u==="g"||e.u==="ml"?e.baby:e.baby/(UNIT[bn(e.name)+e.u]||52)):0;e.q=(e.q-bq)*e.pk.f+bq;e.us.forEach(x=>{if(!x.baby&&!x.fv)x.q*=e.pk.f});e.text=txt(e.q,e.u);e.adj=e.pk.f}if(e.w)sum+=e.w[0];else unk++}
+  let sum=0,unk=0;for(const e of buy){const p=e.pk?.k&&priceOf(e.name);e.w=p?[e.pk.k*p[0],e.pk.k,p[2]]:buyWon(e.name,e.part?e.q*Math.max(.05,(e.pk?.lf??1)-e.part/gramOf(e.name,e.q,e.u)):e.q,e.u);if(e.pk?.f&&Math.abs(e.pk.f-1)>.04&&!e.pk.lk){const bq=e.baby?(e.u==="g"||e.u==="ml"?e.baby:e.baby/(UNIT[bn(e.name)+e.u]||52)):0;e.q=(e.q-bq)*e.pk.f+bq;e.us.forEach(x=>{if(!x.baby&&!x.fv)x.q*=e.pk.fb?.[x.key]??e.pk.f});e.text=txt(e.q,e.u);e.adj=e.pk.f}if(e.w)sum+=e.w[0];else unk++}
   const by=(a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||a.name.localeCompare(b.name,"ko");
   return {sum,unk,skip:skip.sort(by),old:old.sort(by),buy:buy.sort(by),have:have.sort(by),staples:[...st].sort((a,b)=>a.localeCompare(b,"ko"))};
 }

@@ -235,6 +235,10 @@ function kindPack(B,per){
       let hit=null;for(const x of G){if(x===g||sum(x)>=per*.6)continue;const c=g.B[0].K.find(k=>okAll(g,k)&&okAll(x,k));if(c){hit=[x,c];break}}
       if(hit){hit[0].k=hit[1];hit[0].B.push(...g.B);G.splice(G.indexOf(g),1);go=1;break}
     }}
+  // 서로 대신 쓸 수 있고, 합치면 팩 수가 줄면 한 가지로 산다(부침용 두부 1모와 찌개용 1모를 따로 사지 않게)
+  const pk=g=>Math.max(1,Math.ceil(g/per-.12));
+  for(let go=1;go&&G.length>1;){go=0;let b=null;for(const g of G)for(const t of G){if(g===t||!okAll(g,t.k))continue;const v=pk(sum(g))+pk(sum(t))-pk(sum(g)+sum(t));if(v>0&&(!b||v>b.v||v===b.v&&sum(g)<sum(b.g)))b={g,t,v}}
+    if(b){b.t.B.push(...b.g.B);G.splice(G.indexOf(b.g),1);go=1}}
   return G;
 }
 // 집에 있는 것의 종류. 적힌 이름에서 알아낸다. 모르면 ""(무엇이든 될 수 있는 것으로 봄)
@@ -244,7 +248,7 @@ const kindOk=(i,r)=>{const k=ikOf(i);if(!k||!r)return true;const L=kindsOf(r,i.n
 // id: "버섯" 또는 "버섯#양송이"
 const isIt=(i,id)=>i.kind!=="dish"&&i.n===bn(id)&&(!kn(id)||(k=>!k||k===kn(id))(ikOf(i)));
 // 가게 상품이 이 종류가 맞는지. 양념한 고기, 다른 짐승 고기를 거른다
-const SEASND=/양념|재운|재워|소스|밀키트|즉석|조리|훈제|광양|언양|바싹|간장|고추장|매콤|매운|달콤|맛집|볶음밥|덮밥|만두|육포|햄|소시지/,OTHER={"돼지고기":/소고기|쇠고기|한우|호주산 소|닭|오리/,"소고기":/돼지|한돈|닭|오리|양고기/,"닭고기":/돼지|한돈|소고기|한우|오리/,"다짐육":/닭|오리/};
+const SEASND=/양념|재운|재워|소스|밀키트|즉석|조리|훈제|패티|완자|도시락|족발|너겟|떡갈비|다시다|무국|찌개 ?\d|광양|언양|바싹|간장|고추장|매콤|매운|달콤|맛집|볶음밥|덮밥|만두|육포|햄|소시지/,OTHER={"돼지고기":/소고기|쇠고기|한우|호주산 소|소 ?(?:목심|등심|안심|갈비|불고기)|닭|오리/,"소고기":/돼지|한돈|닭|오리|양고기/,"닭고기":/돼지|한돈|소고기|한우|오리/,"다짐육":/닭|오리/};
 function kindIs(name,t){
   const b=bn(name),K=KIND[b]?.[kn(name)];if(!K)return null;const x=t.replace(/\[[^\]]*\]/g," ");if(OTHER[b]?.test(x)||OTHER[b]&&SEASND.test(x))return false;
   if(b==="닭고기"&&!/닭/.test(x)||b==="연어"&&!/연어/.test(x)||b==="버섯"&&!/버섯|느타리|새송이|팽이|양송이|표고/.test(x)||b==="버섯"&&/차|분말|스낵|칩|장아찌|볶음|수프|스프|즙/.test(x))return false;return K[2].test(x)&&!K[3].test(x);

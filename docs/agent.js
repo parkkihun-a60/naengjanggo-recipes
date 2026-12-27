@@ -172,6 +172,19 @@ const AGACT={
   agback(){const o=SH,f=agUndo;agUndo=null;if(!f)return;f();o.act={done:["모두 되돌렸습니다"],no:[],diff:[],say:""};if(S.plan)S.plan.quiet=today();setSave();drawSheet()},
   agsee(){closeSheet();goTab(0)},
   xbuydel(e){const x={...S.set.xbuy},n=e.dataset.n;delete x[n];S.set.xbuy=x;setSave()},
-  xbuyok(e){const n=e.dataset.n,back=keepAll();const r=AGTOOL.add[1]({n,amt:S.set.xbuy[n]});const x={...S.set.xbuy};delete x[n];S.set.xbuy=x;ensurePlan();setSave();toast(typeof r==="string"?r+".":n+" 지웠습니다.",back)}
+  xbuyok(e){const n=e.dataset.n,back=keepAll(),odd=xbuyOdd({xn:n});if(odd)xbuyGot([{xn:n}]);const r=odd?`${n} 산 것으로 적었습니다`:AGTOOL.add[1]({n,amt:S.set.xbuy[n]});const x={...S.set.xbuy};delete x[n];S.set.xbuy=x;ensurePlan();setSave();toast(typeof r==="string"?r+".":n+" 지웠습니다.",back)}
 };
-const xbuyBox=()=>{const L=Object.entries(S.set.xbuy||{});return L.length?`<div class="card"><h3>따로 적은 살 것 ${L.length}가지</h3>${L.map(([n,a])=>`<div class="row"><span class="grow"><b>${esc(n)}</b> ${esc(a)}</span><button class="mini" data-act="xbuyok" data-n="${esc(n)}">샀어요</button><button class="mini" data-act="xbuydel" data-n="${esc(n)}">지우기</button></div>`).join("")}</div>`:""};
+// 따로 적은 살 것을 장보기 목록에 넣는다. 식단 때문에 이미 살 재료면 한 줄로 두고, 더 많이 적었을 때만 늘린다
+const XNOAMT="1개";
+function xbuyIn(T){
+  const X=Object.entries(S.set.xbuy||{});if(!X.length||!T.length)return T;const m=T.find(t=>!t.gap)||T[0];
+  for(const [n,a] of X){const g=a?amtG(a,n):0,t=T.find(t=>t.s.buy.some(e=>!e.ev&&bn(e.name)===n)),e=t?.s.buy.find(e=>!e.ev&&bn(e.name)===n);
+    if(e){e.xs=a||XNOAMT;e.xn=n;const w=g&&e.w&&buyWon(e.name,g,"g");if(w&&w[1]>e.w[1]){t.s.sum+=w[0]-e.w[0];e.w=w}continue}
+    const p=priceOf(n),w=g?buyWon(n,g,"g"):p?[p[0],1,p[2]]:null;m.s.buy.push({name:n,q:g||1,u:g?"g":"개",first:m.day,days:[m.day],fz:0,late:"",dishes:[],us:[],cat:ING[n]?.[0]||"가공·반찬",text:a||XNOAMT,x:1,xs:a||XNOAMT,xn:n,w});if(w)m.s.sum+=w[0];else m.s.unk++}
+  return T;
+}
+// 주문했거나 사 온 것은 따로 적은 것에서 뺀다
+// 냉장고에 넣지 않는 것: 세제 같은 물건, 양념(있다고만 적는다)
+const xbuyOdd=o=>!!o.xn&&(HOME.test(o.xn)||S.set.sea?.[o.xn]!==undefined);
+const xbuyGot=L=>{for(const o of L)if(o.xn){if(xbuyOdd(o)){if(!HOME.test(o.xn))S.set.sea={...S.set.sea,[o.xn]:1}}else if(!ING[bn(o.xn)])agNew(o.xn)}};
+const xbuyOff=L=>{const x={...S.set.xbuy};let k=0;for(const e of L)if(e.xn&&x[e.xn]!==undefined){delete x[e.xn];k=1}if(k)S.set.xbuy=x};

@@ -1,6 +1,6 @@
 {
  "learn": 1,
- "v": 45,
+ "v":46,
  "date": "2026-12-27",
  "packs": [
   {
@@ -401,12 +401,7 @@
   "들깻가루|60|180|쩐내가 없는 것|기름이 많아 금방 쩝니다. 뜯은 것은 밀폐해 냉동하면 가장 오래갑니다.|쩐내가 나고 맛이 씀||0",
   "아몬드|60|0|쩐내가 없는 것|뜯은 것은 밀폐해 냉장이나 냉동하면 더 오래갑니다.|쩐내가 나고 맛이 씀||3,6"
  ],
- "app": {
-  "v": 84,
-  "n": "1.83",
-  "url": "https://github.com/parkkihun-a60/naengjanggo-recipes/raw/main/app/naengjanggo.apk",
-  "t": "식단 고정, 같은 음식이 연달아 안 나오게, 만든 음식 인분과 기한 자동, 냉장고에서 만든 음식과 재료 나눠 보기, 장보는 날 자유롭게"
- },
+ "app":{"v":85,"n":"1.84","url":"https://github.com/parkkihun-a60/naengjanggo-recipes/raw/main/app/naengjanggo.apk","t":"장보기에서 같은 재료 두 번 안 사게, 장바구니에 이미 있는 것 알아보기, 엉뚱한 상품 거르기, 따로 적은 살 것도 한꺼번에 담기"},
  "ok": [
   "채소 듬뿍 프리타타|Uwa7YPCgoZI",
   "팽이 당면볶이|GNo8aZCcvyY",

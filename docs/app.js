@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=84,APPN="1.83";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=85,APPN="1.84";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -159,11 +159,11 @@ function toDish(it){
 function addMine(){
   for(const n of !S.set.mydi&&Array.isArray(window.MYDISH)?window.MYDISH:[]){const it=F.find(i=>i.kind!=="dish"&&(i.al||i.n)===n);S.set.mydi=1;if(it)toDish(it)}
   if(Array.isArray(window.MYDET)){applyDetail(window.MYDET);window.MYDET=null}
-  const M=window.MYREC;if(!M||!Array.isArray(M.recipes)||S.set.myr>=M.v||!Array.isArray(S.chans))return;S.set.myr=M.v;let n=0;
-  for(const x of M.recipes){const r=cleanR(x.r);if(!r||recs().some(y=>y.n===r.n))continue;
+  const M=window.MYREC;if(!M||!Array.isArray(M.recipes)||S.set.myr>=M.v||!Array.isArray(S.chans))return;const v0=S.set.myr||0,got={};S.set.myr=M.v;let n=0;   // 전에 받은 묶음은 건너뛴다. 지운 요리가 되살아나지 않게
+  for(const x of M.recipes){if((x.v||1)<=v0)continue;const r=cleanR(x.r);if(!r||recs().some(y=>y.n===r.n))continue;
     let c=S.chans.find(y=>y.name===x.chan);if(!c){c={id:newId("c"),name:x.chan,url:"",w:1,style:"방송에서 양까지 공개한 집밥",likes:[]};S.chans=[...S.chans,c]}
-    r.ch=c.id;const y={id:newId("r"),url:/^https:\/\//.test(x.url)?x.url:"",title:"",status:"ok",chk:1,r};RC.push(y);saveR(y);n++}
-  if(n){setChans(S.chans);learnAll();setTimeout(()=>soft(`편스토랑 요리 ${n}가지를 넣었습니다. 새로 짜는 식단부터 섞입니다.`),3600)}
+    r.ch=c.id;const y={id:newId("r"),url:/^https:\/\//.test(x.url)?x.url:"",title:"",status:"ok",chk:1,r};RC.push(y);saveR(y);n++;got[x.chan]=(got[x.chan]||0)+1}
+  if(n){setChans(S.chans);learnAll();setTimeout(()=>soft(`${Object.entries(got).map(([c,k])=>`${c} 요리 ${k}가지`).join(", ")}를 넣었습니다. 새로 짜는 식단부터 섞입니다.`),3600)}
 }
 function ensurePlan(){
   regCus();
@@ -539,7 +539,7 @@ function packNote(e){
 const DLET=a=>a.map(x=>{const d=DAY(x);return (d===today()?"오늘":W[dow(d)])+(x.length>10?" 아침":"")}).join("·");
 const shopDays=()=>`<div class="chips">${chip(!shopOf(S.set).length,"shopday",'data-i="-1"',"그때그때")}${[1,2,3,4,5,6,0].map(n=>chip(shopOf(S.set).includes(n),"shopday",`data-i="${n}"`,W[n])).join("")}</div>`;
 const lastShop=d=>{for(let i=0;i<15;i++){const x=addDays(d,-i);if(buyDay(S.set,x))return x}return d};
-const tripList=()=>(X=>trips(S.set,today()).map(t=>{const s=shopping(S.plan,S.set,X,recs(),today(),t);s.buy.sort(SORT[S.set.shopSort]?.[1]||(()=>0));return {...t,pre:t.rng?(cutsIn(S.set,S.set.rng.from,t.from).pop()||S.set.rng.from)+"|":t.each?"":(t.gap?lastShop(t.day):t.day)+"|",s}}))(FSA());
+const tripList=()=>(X=>xbuyIn(trips(S.set,today()).map(t=>{const s=shopping(S.plan,S.set,X,recs(),today(),t);s.buy.sort(SORT[S.set.shopSort]?.[1]||(()=>0));return {...t,pre:t.rng?(cutsIn(S.set,S.set.rng.from,t.from).pop()||S.set.rng.from)+"|":t.each?"":(t.gap?lastShop(t.day):t.day)+"|",s}})))(FSA());
 // 정렬: [이름, 견주기, 묶음 이름]. 종류별은 처음 순서 그대로
 const lifeG=e=>{const d=e.ev?99:shelfD(e.name);return d<=3?"사흘 안에 쓸 것":d<=7?"일주일 안에 쓸 것":d<21?"두 주쯤 가는 것":"오래 가는 것"};
 const SORT={cat:["종류별",null,e=>e.cat],use:["먼저 쓰는 순",(a,b)=>a.first<b.first?-1:a.first>b.first?1:0,e=>`${e.first===today()?"오늘":W[dow(e.first)]+"요일"} (${md(e.first)}) 요리부터`],life:["금방 상하는 순",(a,b)=>(a.ev?99:shelfD(a.name))-(b.ev?99:shelfD(b.name)),lifeG],won:["비싼 순",(a,b)=>(b.w?.[0]||0)-(a.w?.[0]||0),()=>""],abc:["가나다순",(a,b)=>a.name.localeCompare(b.name,"ko"),()=>""]};
@@ -598,7 +598,7 @@ function haveAsk(t){
 }
 const porBox=()=>`<div class="opt"><b>요리 양</b><div class="chips">${[[.85,"적게"],[1,"보통"],[1.15,"넉넉히"]].map(([v,x])=>chip((S.set.por||1)===v,"por",`data-v="${v}"`,x)).join("")}</div></div>`;
 function itemRow(e,t){
-  const c=t.pre+e.name,sub=t.each?"":[e.ev?`${md(e.first)}(${W[dow(e.first)]})에 쓸 것`:"",e.fzText?`<b>${e.fzText==="모두"?"":e.fzText+"은 "}산 날 얼리기</b>`:"",e.baby?`아기 이유식 약 ${gTxt(Math.round(e.baby/10)*10||10)} 포함`:"",vegIng(e.name,S.set),kindNote(e),e.late?`<b>${W[dow(e.late)]}요일 것은 그때 따로 사기</b>`:""].filter(Boolean).join(" · "),pn=e.pk?.f&&Math.abs(e.pk.f-1)>.04&&!e.pk.lk?packNote(e):"",qt=e.w&&!e.ev?packText(e.w[2],e.w[1]):e.text;
+  const c=t.pre+e.name,sub=t.each&&!e.xs?"":[e.ev?`${md(e.first)}(${W[dow(e.first)]})에 쓸 것`:"",e.fzText?`<b>${e.fzText==="모두"?"":e.fzText+"은 "}산 날 얼리기</b>`:"",e.xs?`<b>따로 적은 것</b> ${esc(S.set.xbuy?.[e.xn]||"")} <button class="mini" data-act="xbuyok" data-n="${esc(e.xn)}">샀어요</button> <button class="mini" data-act="xbuydel" data-n="${esc(e.xn)}">지우기</button>`:"",e.baby?`아기 이유식 약 ${gTxt(Math.round(e.baby/10)*10||10)} 포함`:"",vegIng(e.name,S.set),e.x?"":kindNote(e),e.late?`<b>${W[dow(e.late)]}요일 것은 그때 따로 사기</b>`:""].filter(Boolean).join(" · "),pn=e.pk?.f&&Math.abs(e.pk.f-1)>.04&&!e.pk.lk?packNote(e):"",qt=e.w&&!e.ev?packText(e.w[2],e.w[1]):e.text;
   return `<div class="bi"><label><input type="checkbox" data-ck="${esc(c)}" ${S.checks[c]?"checked":""}><span class="dot" style="--c:var(--${catVar(e.cat)})"></span><span>${esc(showN(e.name))}${buyAs(e.name)&&!kn(e.name)?" <small class=\"note\">정육</small>":""}${S.checks["#"+c]&&!S.checks[c]?` <span class="pill warn">따로 사기</span>`:""}${sub?`<br><small class="note">${sub}</small>`:""}${pn?`<br><small class="note">${pn}</small>`:""}</span><span class="qp"><span class="q">${esc(qt)}</span>${e.w?`<button class="pr" data-act="price" data-n="${esc(e.name)}" aria-label="${esc(e.name)} 값과 포장 고치기">${e.w[0].toLocaleString()}원</button>`:""}</span>${e.ev?"":ssg(e.name,c)}</label>${useBox(e)}</div>`;
 }
 // 차례로 담기: ~표는 '나중에'로 넘긴 것
@@ -611,7 +611,7 @@ function renderShop(){
   $("shoph").textContent=sh.length||T[0]?.rng?"장보기":"앞으로 일주일 살 재료";
   $("shopset").innerHTML=`<details data-shopd="1" ${openShop?"open":""}><summary>장보는 날: <b>${sh.length?[...sh].sort((a,b)=>(a||7)-(b||7)).map(n=>W[n]).join("·")+"요일":"그때그때"}</b> · 바꾸기</summary><div class="col" style="margin-top:8px">${shopDays()}<p class="note">${sh.length?"그날 한 번에 사는 것으로 식단을 짭니다. 금방 상하는 재료는 장본 뒤 며칠 안에 쓰고, 뒤쪽 날에는 오래가는 재료나 얼려 둔 고기를 씁니다. 요일을 바꾸면 식단도 다시 짭니다. 식단은 두고 주문만 나누려면 아래에서 고르세요.":"요리하는 날마다 필요한 것을 삽니다."}</p></div></details><div class="opt"><b>어디서 사나요</b><div class="chips">${Object.keys(STORE).map(k=>chip(stK()===k,"store",`data-v="${k}"`,STORE[k][0])).join("")}</div>${SHOP[stK()]?"":`<p class="note">쿠팡은 재료마다 검색 화면을 열어 드립니다. 쿠팡이 정책으로 자동 접속을 막고 있어 한꺼번에 담기는 쓱과 컬리만 됩니다.</p>`}</div>`;$("orders").innerHTML=orderCards();
   $("shoprng").innerHTML=rangeBox();
-  $("buy").innerHTML=seaAskBox(T)+xbuyBox()+T.map(t=>{const s=t.s,L=s.buy;
+  $("buy").innerHTML=seaAskBox(T)+T.map(t=>{const s=t.s,L=s.buy;
     const nth=t.of>1?`${t.no}차 주문: `:"",head=t.of>1&&!t.gap?`<h3>${nth}${t.day===today()?"오늘":W[dow(t.day)]+"요일("+md(t.day)+")"} 받을 것</h3>`:t.rng?`<h3>${md(t.from)}(${W[dow(t.from)]})부터 ${diff(t.to,t.from)+1}일 동안 먹을 것</h3>${t.from>today()?`<p class="note">그 전에 먹을 것은 빠져 있습니다.</p>`:""}`:t.each?"":t.gap&&isCut(S.set,t.from)?`<h3>오늘 나눠 받을 것</h3>`:t.gap?`<h3>${t.to===t.from?"오늘":"오늘부터 "+W[dow(t.to)]+"요일까지"} 모자란 것</h3>`:t.cut?`<h3>${W[dow(t.day)]}요일(${md(t.day)}) 받을 것</h3>`:`<h3>${t.day===today()?"오늘":W[dow(t.day)]+"요일("+md(t.day)+")에"} 한 번에 살 것</h3>`;
     const sum=s.sum?`<p class="note">${L.length}가지, 모두 약 <b>${won(s.sum)}</b>${t.each?"":` · ${md(t.from)}~${md(t.to)} 먹을 것${(o=>o.length?`, ${o.map(d=>`${md(d)}(${W[dow(d)]})`).join("·")} 쉼`:"")((S.set.off||[]).filter(d=>d>=t.from&&d<=t.to))}`}${s.unk?`. 값을 모르는 재료 ${s.unk}가지는 빠짐`:""}</p>`:"";
     const by=SORT[S.set.shopSort],G=by?.[1]?[...new Set(L.map(by[2]))].map(g=>[g,L.filter(e=>by[2](e)===g)]):t.each?[...new Set(L.map(e=>e.first))].sort().map(d=>[`${dn(d)} (${md(d)}) 요리 전까지`,L.filter(e=>e.first===d)]):o.map(c=>[c,L.filter(e=>e.cat===c)]).filter(x=>x[1].length);
@@ -628,12 +628,12 @@ function renderShop(){
 // ───── 주문해 둔 것 ─────
 // 넣을 것 [{n,cat,cold,fz}]을 알맞은 칸의 물건으로 만든다. 뒤쪽 날에 쓸 고기·생선은 얼릴 몫을 냉동실에 따로 넣는다
 function putItems(L,d,tr){
-  const out=[];let z=0;for(const o of L){const fg=o.fz?o.cold?(o.g||0)*(o.fr||.5):o.g||0:0;if(o.cold||!o.fz)out.push(varTag(newItem(S.set,o.n,d,{cat:o.cat,g:(o.g||0)-(o.cold?fg:0)}),o.raw));if(o.fz){const it=newItem(S.set,o.n,d,{cat:o.cat,g:fg}),f=firstFreezer(it);if(f){moveItem(S.set,it,f.id,d);z++}if(f||!o.cold&&out.at(-1)?.n!==bn(o.n))out.push(it)}}
+  const out=[];let z=0;for(const o of L){if(o.xn&&xbuyOdd(o))continue;const fg=o.fz?o.cold?(o.g||0)*(o.fr||.5):o.g||0:0;if(o.cold||!o.fz)out.push(varTag(newItem(S.set,o.n,d,{cat:o.cat,g:(o.g||0)-(o.cold?fg:0)}),o.raw));if(o.fz){const it=newItem(S.set,o.n,d,{cat:o.cat,g:fg}),f=firstFreezer(it);if(f){moveItem(S.set,it,f.id,d);z++}if(f||!o.cold&&out.at(-1)?.n!==bn(o.n))out.push(it)}}
   if(tr)for(const i of out)i.tr=tr;return {out,z};
 }
 // 셈할 때 쓰는 냉장고: 지금 있는 것 + 주문해 두고 아직 안 온 것
 const FS=()=>S.orders?.length?F.concat(S.orders.flatMap(o=>putItems(o.items,o.due,o.tr).out.map(i=>({...i,from:o.due})))):F;
-const buyOf=e=>({n:e.name,cat:e.cat,cold:!e.fzText||e.fzText!=="모두"?1:0,fz:e.fzText?1:0,q:e.w?packText(e.w[2],e.w[1]):e.text,won:e.w?.[0]||0,first:e.first,g:Math.round(e.w?e.w[1]*perOf(e.name):gramOf(e.name,e.q||0,e.u))||0,fr:e.fz&&e.q?Math.min(1,e.fz/e.q):0});
+const buyOf=e=>({n:e.name,...(e.xs?{xs:e.xs,xn:e.xn}:{}),cat:e.cat,cold:!e.fzText||e.fzText!=="모두"?1:0,fz:e.fzText?1:0,q:e.w?packText(e.w[2],e.w[1]):e.text,won:e.w?.[0]||0,first:e.first,g:Math.round(e.w?e.w[1]*perOf(e.name):gramOf(e.name,e.q||0,e.u))||0,fr:e.fz&&e.q?Math.min(1,e.fz/e.q):0});
 const usePrices=()=>(setCut(S.set),setPrices)(S.set.price,S.set.psize,S.set.paid,S.set.wonk);
 // 주문을 적을 때: 앱이 담은 것은 상품 값으로, 나머지는 낸 돈 합계로 값을 배운다. 돌려주는 것: [값을 배운 가짓수, 합계 반영 여부]
 function learnPaid(items,total,st){
@@ -1621,8 +1621,8 @@ const A={
   stock(){
     // 체크한 것을 넣는다. 뒤쪽 날에 쓸 고기·생선은 얼릴 몫을 냉동실에 따로 넣는다
     for(const t of tripList())if(t.s.buy.some(e=>S.checks[t.pre+e.name]))lockFit(S.plan,S.set,FSA(),recs(),today(),t.from,1);
-    const G=new Map();for(const t of tripList())for(const e of t.s.buy)if(S.checks[t.pre+e.name]){const b=buyOf(e),o=G.get(e.name)||{n:e.name,cat:e.cat,ev:e.ev,cold:0,fz:0};o.g=(o.g||0)+b.g;o.fr=b.fr||o.fr;o.fz|=b.fz;o.cold|=b.cold;G.set(e.name,o)}
-    const {out,z}=putItems([...G.values()].filter(o=>!o.ev),near());out.forEach(addItem);
+    const G=new Map();for(const t of tripList())for(const e of t.s.buy)if(S.checks[t.pre+e.name]){const b=buyOf(e),o=G.get(e.name)||{n:e.name,cat:e.cat,ev:e.ev,cold:0,fz:0,...(e.xn?{xn:e.xn}:{})};o.g=(o.g||0)+b.g;o.fr=b.fr||o.fr;o.fz|=b.fz;o.cold|=b.cold;G.set(e.name,o)}
+    {const X=tripList().flatMap(t=>t.s.buy.filter(e=>S.checks[t.pre+e.name]));xbuyGot(X);xbuyOff(X)}const {out,z}=putItems([...G.values()].filter(o=>!o.ev),near());out.forEach(addItem);
     S.checks=keepOwn();setSave();toast(G.size+"가지를 알맞은 칸에 넣었습니다."+(z?" 뒤에 쓸 "+z+"가지는 냉동실에 넣었으니 실제로도 얼려 주세요.":""))},
   // 주문 → 배송 예정일 → 배송 완료하면 냉장고로
   store(e){S.set.store=e.dataset.v;saveS();renderShop()},
@@ -1635,13 +1635,13 @@ const A={
     if(S1[0].how)S1[0].off=[];openSheet({...S1[0],next:S1.slice(1)})},
   ordedit(e){const o=S.orders.find(o=>o.id===e.dataset.id);if(o)openSheet({t:"order",id:o.id,items:o.items,off:[],due:o.due,paid:o.paid||""})},
   orddue(e){SH.due=e.dataset.d;drawSheet()},ordoff(e){SH.gone=flip(SH.gone,e.dataset.n);SH.off=flip(SH.off,e.dataset.n);drawSheet()},
-  ordok(){const SH0=SH,on=SH.items.filter(i=>!SH.off.includes(i.n)),d=SH.due;if(!on.length)return;
+  ordok(){const SH0=SH,on=SH.items.filter(i=>!SH.off.includes(i.n)),d=SH.due;if(!on.length)return;xbuyOff(on);
     const paid=Math.round(+String($("ord-paid")?.value||"").replace(/[^0-9]/g,""))||0,o0=SH.id&&S.orders.find(o=>o.id===SH.id),lp=paid&&paid!==o0?.paid||!SH.id?learnPaid(o0?on.map(i=>({...i,pw:0})):on,paid,o0?.st||stN()):[0,0];
     if(SH.id){const o=S.orders.find(o=>o.id===SH.id);if(o){o.due=d;o.items=on;if(paid)o.paid=paid;else delete o.paid}}
-    else{lockFit(S.plan,S.set,FSA(),recs(),today(),SH.from,1);S.orders.push({id:newId("o"),st:stN(),at:today(),due:d,tr:SH.from,items:on,...(paid?{paid}:{})});for(const i of SH.items){delete S.checks[SH.p+i.n];delete S.checks["~"+SH.p+i.n]}if(S.mall?.pre===SH.p)S.mall={...S.mall,pre:"-"}}
+    else{lockFit(S.plan,S.set,FSA(),recs(),today(),SH.from,1);if(S.mall?.led?.[stK()])S.mall={...S.mall,led:{...S.mall.led,[stK()]:S.mall.led[stK()].filter(l=>!((l.pre===undefined||l.pre===SH.p)&&on.some(i=>i.n===l.n)))}};S.orders.push({id:newId("o"),st:stN(),at:today(),due:d,tr:SH.from,items:on,...(paid?{paid}:{})});for(const i of SH.items){delete S.checks[SH.p+i.n];delete S.checks["~"+SH.p+i.n]}if(S.mall?.pre===SH.p)S.mall={...S.mall,pre:"-"}}
     const g=SH0.id?[]:(SH0.gone||[]).filter(n=>SH0.off.includes(n)),more=g.length&&tripList().some(t=>t.pre===SH0.p);if(SH0.next?.length)openSheet({...SH0.next[0],next:SH0.next.slice(1),gone0:g});else if(more||SH0.gone0?.length)openSheet({t:"lack",p:SH0.p,sel:more?g:SH0.gone0,d:{},a:{}});else closeSheet();setSave();toast(`${on.length}가지, ${dayW(d)} 도착으로 저장했습니다.${lp[1]<0?" 적은 금액이 목록과 차이가 커서 재료값에는 반영하지 않았습니다.":lp[0]||lp[1]?" 낸 값을 기억해 다음 장보기 값에 씁니다.":""}`)},
-  orddel(){const id=SH.id,o=S.orders.find(o=>o.id===id);S.orders=S.orders.filter(o=>o.id!==id);closeSheet();setSave();toast("주문을 지웠습니다. 재료가 장보기에 다시 나옵니다.",()=>{S.orders.push(o);setSave()})},
-  ordin(e){const o=S.orders.find(o=>o.id===e.dataset.id);if(!o)return;const now=today(),d=o.due<now?o.due:now,{out,z}=putItems(o.items,d,o.tr);S.orders=S.orders.filter(x=>x!==o);out.forEach(addItem);setSave();
+  orddel(){const id=SH.id,o=S.orders.find(o=>o.id===id);S.orders=S.orders.filter(o=>o.id!==id);for(const i of o?.items||[])if(i.xs)S.set.xbuy={...S.set.xbuy,[i.xn]:i.xs===XNOAMT?"":i.xs};closeSheet();setSave();toast("주문을 지웠습니다. 재료가 장보기에 다시 나옵니다.",()=>{S.orders.push(o);setSave()})},
+  ordin(e){const o=S.orders.find(o=>o.id===e.dataset.id);if(!o)return;xbuyGot(o.items);const now=today(),d=o.due<now?o.due:now,{out,z}=putItems(o.items,d,o.tr);S.orders=S.orders.filter(x=>x!==o);out.forEach(addItem);setSave();
     toast(`${o.items.length}가지를 냉장고에 넣었습니다.${d<now?` ${dayW(d)}에 온 것으로 셌습니다.`:""}${z?` 실제로도 얼려 주세요: ${o.items.filter(i=>i.fz).map(i=>shortN(i.n)).join(", ")}`:""}`,()=>{out.forEach(rmItem);S.orders.push(o);setSave()})},
   copy(){const t=tripList().map(t=>{const s=t.s;return s.buy.length?(t.each?"":"["+(t.of>1&&!t.gap?t.no+"차 주문, "+W[dow(t.day)]+"요일 "+md(t.day)+" 받을 것":t.rng?md(t.from)+"~"+md(t.to)+" 먹을 것":t.gap?"오늘부터 "+W[dow(t.to)]+"요일까지":W[dow(t.day)]+"요일 "+md(t.day))+"]\n")+s.buy.map(e=>"- "+showN(e.name)+(buyAs(e.name)&&!kn(e.name)?"("+buyAs(e.name)+")":"")+" "+(e.w&&!e.ev?packText(e.w[2],e.w[1]):e.text)+(t.each?" ("+W[dow(e.first)]+"요일 전)":e.fzText?" ("+(e.fzText==="모두"?"":e.fzText+" ")+"얼리기)":"")).join("\n")+(s.sum?"\n모두 약 "+won(s.sum):""):""}).filter(Boolean).join("\n\n")||"살 재료 없음";
     (NA?Promise.resolve(NA.copy(t)):navigator.clipboard.writeText(t)).then(()=>toast("장보기 목록을 복사했습니다."),()=>toast("복사가 막혀 있습니다. 목록을 길게 눌러 복사해 주세요."))},

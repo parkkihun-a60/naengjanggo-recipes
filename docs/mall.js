@@ -23,7 +23,7 @@ function mallBag(login){
   if(login){const b=[...document.querySelectorAll("button,a")].find(x=>/^로그인 ?하기$/.test(txt(x)));if(b)b.click();return {ok:b?1:0}}
   const rows=[];for(const i of document.querySelectorAll("input")){
     if(/hidden|checkbox|radio/.test(i.type)||!/^\d+$/.test(i.value))continue;let c=i,a=null;while((c=c.parentElement)&&c!==document.body){a=c.querySelector('a[href*="itemId="]');if(a)break}
-    const h=a&&a.getAttribute("href")||"",id=(h.match(/itemId=(\d+)/)||[])[1],site=(h.match(/siteNo=(\d+)/)||[])[1]||"";if(id&&!rows.some(r=>r.id===id&&r.site===site))rows.push({id,site,q:+i.value,n:txt(a).slice(0,70)})}
+    const h=a&&a.getAttribute("href")||"",id=(h.match(/itemId=(\d+)/)||[])[1],site=(h.match(/siteNo=(\d+)/)||[])[1]||"";if(id&&!rows.some(r=>r.id===id&&r.site===site))rows.push({id,site,q:+i.value,n:([...c.querySelectorAll('a[href*="itemId='+id+'"]')].flatMap(x=>[txt(x),x.getAttribute("aria-label")||"",(x.querySelector("img")||{}).alt||""]).filter(x=>x&&!/[\d,]+ ?원/.test(x)).sort((a,b)=>b.length-a.length)[0]||txt(a)).slice(0,70)})}
   const bg=[...document.querySelectorAll("a,button")].map(x=>((x.getAttribute("aria-label")||"")+" "+txt(x)).match(/장바구니, ?(\d+)개의 상품/)).find(Boolean);
   return {rows,n:bg?+bg[1]:0,cart:/\/cart/.test(location.pathname),out2:/로그인을 해보세요/.test(body),bag:/장바구니/.test(body),block:body.length<4000&&/비정상적인 ?(접근|접속)|자동 ?(접속|입력) ?방지|로봇이 아닙|접근이 ?(제한|차단)|Access Denied|captcha/i.test(body+document.title)};
 }
@@ -103,14 +103,24 @@ const mallQs=e=>{const q=ssgQ(e.name),o=e.name==="달걀"?"무항생제":ORGQ[e.
 const mallTry=(e,how)=>{const A=how==="dawn"?mallQs(e):[ssgQ(e.name)],o=A.map((q,i)=>({q,org:i<A.length-1,e}));for(const k of (e.pk?.kalt||[]).slice(0,2)){const e2={...e,name:bn(e.name)+"#"+k};if(ssgQ(e2.name)!==ssgQ(e.name))o.push({q:ssgQ(e2.name),e:e2,alt:k})}return o};
 // 이름으로 원재료인지 가린다. 감자칩, 돼지감자차, 아기 진밥처럼 이름에만 들어간 것을 뺀다
 const NOTRAW=/차$|차[ (]|티백|진밥|이유식|과자|칩|스낵|즙|분말|말랭이|튀김|샐러드|수프|스프|죽|볶음밥|덮밥|만두|라면|음료|주스|쿠키|빵|사료|간식|씨앗|모종|세제|비누|샴푸|영양제|캡슐|밀키트|아이스|젤리|케이크|파링/;
+// 원재료가 아닌 것(만든 음식, 가공품, 도구). 찾는 재료 이름에 그 말이 들어 있으면(떡볶이떡, 다진 마늘) 괜찮다
+const MADEX=/조림|무침|(?<!숙주|콩|취|참)나물(?! ?용)|볶음(?!탕| ?용)|칼국수|젓(?=갈|\s|\d|$)|(?<=[가-힣])전(?=\s|\d|$)|탕(?!용|수| ?거리)|찌개(?! ?용| ?두부)|(?<!미|중|영|태|한|외|전|애|각)국(?=\s|\d|$)|초밥|덮밥|장국|잔치국수|컵(?=\s|$)|김밥 ?\d+ ?줄|(?<=연어|새우|게|전복|계란)장(?=\s|\d|$)|쌈장|소스|양념장|선드라이|요거트|땅콩|찜(?! ?용)|장아찌|피클|소박이|김치찜|김치전|구이(?! ?용)|구운|훈제|튀긴|스테이크(?! ?용)|프리타타|간편식|과자|핫바|즉석|어묵바|러스크|믹스|패티|완자|도시락|라페|가루|환(?= ?\d|$)|떡(?= ?\d|$)|새싹|종자|모종|다이어트|칼$|찜기|커터|보관함|액상|밀키트|볼(?= ?\d|$)|삶은|장조림|잼|식초|청(?= ?\d|$)|퓨레|농축|추출/g;
+// 이름은 비슷하지만 다른 재료
+const XNOT={"달걀":/메추리|반숙란|감동란|훈제란|구운란|맥반석/,"두부":/연두부|순두부|유부|건두부|포두부|두부면/,"양파":/적양파|자색양파|샬롯/,"대파":/쪽파|실파|양파/,"애호박":/쥬키니|주키니|단호박|늙은|호박고구마/,"상추":/양상추|양배추|배추/,"양배추":/적양배추|적채|방울|미니/,"파프리카":/피망|시즈닝/,"브로콜리":/콜리플라워|컬리플라워/,"고구마":/군고구마|말랭이|줄기|순(?= |$)/,"마늘":/다진|흑마늘|마늘쫑|마늘종|빻은|간마늘/,"사과":/풋사과|파인/,"요거트":/마시는|드링크|딸기|블루베리|복숭아/,"치즈":/크림치즈|치즈볼|스틱/,"새우":/크릴|새우젓|새우깡/,"김치":/총각|깍두기|백김치|갓김치|파김치|열무|볶음|오이소박이/,"무":/열무|순무|총각무|알타리|단무지|무말랭이|쌈무|콜라비/,"오이":/노각|오이고추|오이지/,"배추":/양배추|김치/,"콩나물":/숙주|콩나물국/,"고추":/고추장|고춧가루/,"깻잎":/김치/,"부추":/김치/,"청양고추":/어묵|고추맛|풋고추|오이고추/,"만두":/만두피/,"밀가루":/부침|튀김|반죽/,"떡볶이떡":/인분|로제|국물/};
+const FROZ=/냉동|다이스|큐브/;
 function mallIs(e,c){
+  {const own0=(e.name+ssgQ(e.name)).replace(/\s/g,""),t0=c.n.replace(/\[[^\]]*\]/g," ").trim();for(const m of t0.matchAll(MADEX))if(!own0.includes(m[0].replace(/\s/g,"")))return false;
+    const x=XNOT[bn(e.name)];if(x&&!x.test(own0)&&x.test(t0))return false;if((e.cat==="채소"||e.cat==="과일")&&ING[bn(e.name)]&&FROZ.test(t0)&&!FROZ.test(own0))return false}
+  if(e.name==="떡볶이떡"&&/떡볶이 ?떡/.test(c.n)||/^다진 ?마늘$/.test(e.name)&&/(다진|간) ?마늘/.test(c.n))return true;
   if(!buyFit(e.name,c.n))return false;const kk=kindIs(e.name,c.n);if(kk!==null)return kk;if(buyAs(e.name)&&/닭/.test(c.n))return true;   // 닭을 정육으로만 사는 집
   const n=c.n.replace(/\[[^\]]*\]/g," "),f=n.replace(/\s/g,""),own=e.name+ssgQ(e.name),m=n.match(NOTRAW);if(m&&!NOTRAW.test(own)&&!own.includes(m[0].trim()))return false;
   if(f.includes(e.name+"채")&&!f.includes(e.name+"채소"))return false;   // 감자채, 무채처럼 썰어 둔 것
   if(ssgQ(e.name)!==e.name&&f.includes(ssgQ(e.name).replace(/\s/g,"")))return true;
-  if(e.name==="감자"&&/돼지감자/.test(f)||/와 |세트|모둠/.test(n)&&!/세트|모둠/.test(own))return false;
-  const r=readLine(n.replace(/행사|할인|유기농|무농약|친환경|무항생제|무첨가|동물복지/g," ")+" 1");if(r?.n)return r.n===e.name||r.n===ssgQ(e.name);
-  return [e.name,ssgQ(e.name)].some(k=>k.length>1?f.includes(k.replace(/\s/g,"")):new RegExp(`(^|[\\s)\\]])${k}(?=$|[\\s\\d(/])`).test(n));
+  if(e.name==="감자"&&/돼지감자/.test(f)||/와 |세트|모둠/.test(n)&&!/세트|모둠|어묵|버섯/.test(own))return false;
+  // 앱이 모르는 이름(따로 적은 것): 그 이름으로 끝나는 상품이면 맞는 것으로 본다
+  if(!ING[bn(e.name)]&&!KIND[bn(e.name)]){const k=e.name.replace(/\s/g,""),i=f.lastIndexOf(k);if(i<0)return false;return !/[가-힣]/.test(f.slice(i+k.length).replace(/\([^)]*\)?|\d[\d.,]*(?:kg|g|ml|l|개입|개|구|입|모|봉지|봉|매|장|캔|단|통|팩|병|박스|포|마리|송이|롤)?|살|국내산|국산|냉동|냉장|대용량|세척|손질/gi,""))}
+  const r=readLine(n.replace(bn(e.name)==="우유"?/$^/:/(서울|연세|건국|부산|매일)우유|매일유업/g," ").replace(e.cat==="해산물"?/순살|손질|필렛|뼈없는/g:/$^/," ").replace(/논산|행사|할인|유기농|무농약|친환경|무항생제|무첨가|동물복지/g," ")+" 1");if(r?.n)return r.n===e.name||r.n===ssgQ(e.name);
+  return [e.name,ssgQ(e.name)].some(k=>k.length>1?f.includes(k.replace(/\s/g,"")):new RegExp(`(^|[\\s)\\]]|월동|제주|햇|세척|가을|다발|조선|흙)${k}(?=$|[\\s\\d(/])`).test(n));
 }
 const mallTag=c=>[(c.n.match(ORGW)||[])[0],c.s?`별점 ${c.s}`:"",c.r?`후기 ${c.r.toLocaleString()}`:"",c.d?`${c.d}% 할인`:"",c.x].filter(Boolean).join(" · ");
 function mallRule(e,L){   // 열쇠가 없거나 답이 이상할 때: 이름이 맞는 것 가운데 양에 맞고, 고른 기준에 맞는 것
@@ -196,16 +206,29 @@ async function mallFind(e,X,how,L,sel){
     const p=how==="dawn"?await mallPick(e,C):mallRule(e,C)||{i:-1};mallChk();const g=C[p.i];if(g)return {g:how==="post"?{...g,p:g.p0}:g,q:p.q,alt:Q[z].alt||"",q0:Q[z].q};why=p.why||"알맞은 상품이 없습니다"}
   if(L)L.why=why;return null;
 }
-async function mallPut(e,L,X,f,c,had,add){   // 찾은 상품을 담는다
+// 장바구니에 이미 있는 것 가운데 이 재료로 쓸 것. 상품이 달라도 같은 재료면 또 담지 않는다. r.use: 어느 재료 몫인지
+const rowG=(r,e)=>{if(r.g1)return r.g1*r.q;const z=mallSize({n:r.n||"",p:0,u:0}),u=UNIT[bn(e.name)+"개"],g=z.g||(z.k&&u?z.k*u:0);return g*r.q};
+// 꼭 맞는 것부터 짝짓고, 남은 것은 대신 써도 되는 종류(찌개용 대신 부침용 두부)로 짝짓는다
+function bagPair(L,B){
+  for(const alt of [0,1])for(const e of L){if(B.some(r=>r.use===e.name))continue;const N=alt?(e.pk?.kalt||[]).map(k=>({...e,name:bn(e.name)+"#"+k})):[e],r=B.find(r=>!r.use&&r.n&&N.some(x=>mallIs(x,{n:r.n})));if(r)r.use=e.name}
+}
+function bagFor(e,B){
+  const r=B.filter(r=>r.use===e.name);if(!r.length)return null;
+  const w=mallWant(e).g,G=r.map(x=>rowG(x,e)),g=G.every(x=>x>0)?G.reduce((a,b)=>a+b,0):0;return {r:r[0],g,w,short:w&&g&&g<w*.75?w-g:0};
+}
+async function mallPut(e,L,X,f,c,had,add,B=[]){   // 찾은 상품을 담는다
   const {g,q}=f,z1=mallSize(g),g1=z1.g||(z1.k&&UNIT[bn(e.name)+"개"]?z1.k*UNIT[bn(e.name)+"개"]:0);Object.assign(L,{id:g.id,site:g.site||"",both:g.both?1:0,name:g.n,p:g.p,q,g1,p0:g.p,why:"",kalt:f.alt?shortN(bn(e.name)+"#"+f.alt):"",tag:mallTag(g),org:mallFor().includes("org")&&ORGQ[e.cat]&&!ORGW.test(g.n)?1:0});
-  const hk=g.id+"|"+(g.site||"");if(had.has(hk)){L.st="had";L.q=had.get(hk);S.checks[c]=1;delete S.checks["~"+c];saveS();return}
+  const hk=g.id+"|"+(g.site||"");const own=B.filter(r=>r.id===g.id&&(!r.site||!g.site||r.site===g.site));   // 같은 상품을 다른 재료 몫으로 담아 뒀거나 모자라서 더 담는 것이면 그만큼 더 담는다
+  if(had.has(hk)&&own.every(r=>!r.use||r.use===e.name)&&!L.more){L.st="had";L.q=had.get(hk);S.checks[c]=1;delete S.checks["~"+c];saveS();return}
   let n=0,bad="";if(X.box){const z=await kurlyAdd(e,g,q,L);if(z)bad=z;else n=1}else for(;n<q&&!bad;n++){
     ML.alert="";const u=await mallRun(X.scan,g.id);if(!u?.ok){bad="담기 단추를 누르지 못했습니다";break}
     for(let i=0;i<16;i++){await nap(ML.fast||350);mallChk();if(ML.alert)break}
     if(/로그인/.test(ML.alert))throw new MallStop("login");if(/품절|불가|없습니다|초과|실패|제한|오류/.test(ML.alert))bad=str(ML.alert,60);else await nap(ML.fast||500)}
   if(!n||bad&&n<2){L.why=bad||"담지 못했습니다";return}
-  L.st="in";add.push(L);S.checks[c]=1;delete S.checks["~"+c];saveS();await nap(ML.fast||700);
+  L.st="in";add.push(L);B.push({id:g.id,site:g.site||"",n:g.n,q:L.q,g1,use:e.name,mine:1});S.checks[c]=1;delete S.checks["~"+c];saveS();await nap(ML.fast||700);
 }
+// 이 앱이 이 가게 장바구니에 담아 둔 것(결제하면 비운다)
+const mallLed=k=>(S.mall?.led?.[k]||[]).filter(l=>l.at>=addDays(today(),-10));
 const sameRow=(r,L)=>r.id===L.id&&(!L.site||!r.site||r.site===L.site);
 const altInfo=(f,how)=>({id:f.g.id,site:f.g.site||"",name:f.g.n,p:f.g.p,q:f.q,fee:f.g.fee||0,cond:f.g.cond?1:0,when:f.g.when||"",g:mallSize(f.g).g||0,how,...(f.alt?{q0:f.q0}:{})});
 // sel: 물어본 뒤 고른 것 {재료: {how,id,q}}
@@ -220,18 +243,23 @@ async function mallGo(pre,few,sel){
       for(;;){await nap(ML.fast||1200);mallChk();if(ML.pop)continue;if(ML.ask){ML.ask=0;await mallRun(X.bag,1);await nap(ML.fast||1500);continue}const r=await mallRun(X.bag);if(r?.bag&&!r.cart){NA.mallLoad(X.cart);await nap(ML.fast||3000);continue}if(r?.bag&&!r.out2){bag=r;break}}
       NA.mallAuto(true);NA.keepOn(true);mallSay("로그인했습니다. 이미 담긴 것을 확인하는 중입니다.");bag=await mallHad()||bag;
     }
-    const moved=[];const had=new Map((bag.rows||[]).map(r=>[r.id+"|"+(r.site||""),r.q])),add=[],lost=[];ML.moved=moved;
+    const moved=[];const had=new Map((bag.rows||[]).map(r=>[r.id+"|"+(r.site||""),r.q])),add=[],lost=[],B=[],TP=tripList().map(x=>x.pre),keep=[];ML.moved=moved;
+    // 앞서 이 앱이 담아 둔 것은 어느 장보기의 어느 재료 몫인지 안다. 다른 날 받을 장보기 몫(앞에 *)은 이번 몫으로 세지 않는다
+    for(const r of bag.rows||[]){let left=r.q,k=B.length;for(const l of mallLed(K))if(l.id===r.id&&(!l.site||!r.site||r.site===l.site)){keep.push(l);const q=Math.min(l.q||1,left);if(q>0)B.push({...r,q,use:(l.pre!==undefined&&l.pre!==pre&&TP.includes(l.pre)?"*":"")+l.n,g1:l.g1||0,led:1});left-=q}if(B.length===k)B.push({...r});else if(left>0)B[k].q+=left}ML.keep=keep;
+    if(!sel)bagPair(list,B);
+    const base=new Map(had);
     for(let k=0;k<list.length;k++){
-      const e=list[k],c=t.pre+e.name,L={n:e.name,want:e.w?packText(e.w[2],e.w[1]):e.text,first:e.first,st:"miss",why:""},how=sel?.[e.name]?.how||"dawn";ML.log.push(L);
+      const e=list[k],c=t.pre+e.name,L={n:e.name,want:e.w?packText(e.w[2],e.w[1]):e.text,first:e.first,st:"miss",why:""},bg=sel?null:bagFor(e,B),how=sel?.[e.name]?.how||"dawn";ML.log.push(L);
       mallSay(`${k+1}/${list.length} · ${shortN(e.name)} ${how==="dawn"?"":HOWN[how]+"에서 "}찾는 중`+(add.length?` · 담음 ${add.length}`:""));
-      const f=await mallFind(e,X,how,L,sel?.[e.name]);if(f)await mallPut(e,L,X,f,c,had,add);if(how!=="dawn")L.how=how;if(sel?.[e.name]?.move){const o=old.find(o=>o.n===e.name);L.move=1;if(L.st!=="miss"&&o)moved.push([L,o])}if(!f&&how==="dawn")lost.push([e,L]);
+      if(bg){if(!bg.short){Object.assign(L,{st:"had",id:bg.r.id,site:bg.r.site||"",name:bg.r.n,q:bg.r.q,g1:bg.r.g1||0});S.checks[c]=1;delete S.checks["~"+c];saveS();continue}L.more=1;L.had0=bg.r.n}
+      const e1=bg?.short&&e.w?{...e,w:[e.w[0],Math.max(1,Math.ceil(e.w[1]*bg.short/bg.w-.12)),e.w[2]]}:e,f=await mallFind(e1,X,how,L,sel?.[e.name]);if(f)await mallPut(e1,L,X,f,c,had,add,B);if(bg&&L.st==="miss"){Object.assign(L,{st:"had",name:bg.r.n,q:bg.r.q,less:1,why:""});S.checks[c]=1;delete S.checks["~"+c];continue}if(how!=="dawn")L.how=how;if(sel?.[e.name]?.move){const o=old.find(o=>o.n===e.name);L.move=1;if(L.st!=="miss"&&o)moved.push([L,o])}if(!f&&how==="dawn")lost.push([e,L]);
     }
     // 새벽배송에 없는 것: 주간배송, 그다음 택배에서 찾아 두고 나중에 물어본다
     const A=altOf();if(lost.length&&A!=="no"&&!few)try{
       for(let k=0;k<Math.min(lost.length,15);k++){
         const [e,L]=lost[k],w0=L.why;mallSay(`${X.dawn}에 없는 것 ${k+1}/${lost.length} · ${shortN(e.name)} 다른 배송으로 찾는 중`);
         const d=X.day?await mallFind(e,X,"day"):null;
-        if(d&&A==="day"&&lostX({n:e.name,alt:altInfo(d,"day")})<2.5){L.how="day";await mallPut(e,L,X,d,t.pre+e.name,had,add);if(L.st!=="miss"){L.when=d.g.when;continue}delete L.how}
+        if(d&&A==="day"&&lostX({n:e.name,alt:altInfo(d,"day")})<2.5){L.how="day";await mallPut(e,L,X,d,t.pre+e.name,had,add,B);if(L.st!=="miss"){L.when=d.g.when;continue}delete L.how}
         if(d){L.alt=altInfo(d,"day");L.why=w0;continue}
         const p=await mallFind(e,X,"post");if(p)L.alt=altInfo(p,"post");else L.alt={how:"none"};L.why=w0}
     }catch(x){if(!(x instanceof MallStop)||x.message==="stop"||x.message==="block")throw x}
@@ -241,8 +269,11 @@ async function mallGo(pre,few,sel){
       for(let k=0;k<W.length&&!ML.skip;k++){mallSay(`나머지도 주간배송으로 한 번에 받을 수 있는지 보는 중 · ${k+1}/${W.length} ${shortN(W[k].n)}`,[["skip","건너뛰기"],["stop","그만두기"]]);const f=await mallFind(list.find(e=>e.name===W[k].n),X,"day");W[k].d=f?altInfo(f,"day"):{how:"none"}}
       if(ML.skip)for(const L of T)delete L.d;
     }catch(x){for(const L of ML.log)delete L.d;if(!(x instanceof MallStop)||x.message==="stop"||x.message==="block")throw x}
-    mallSay("장바구니에 제대로 담겼는지 확인하는 중입니다.");const z=await mallOpen(X.cart,X.bag,r=>r.bag&&add.every(L=>r.rows.some(x=>sameRow(x,L))),10000);
-    if(z?.rows?.length)for(const L of add){const r=z.rows.find(x=>sameRow(x,L));if(r){if(add.filter(x=>x.id===L.id).length<2)L.q=r.q}else{L.st="miss";L.why="장바구니에 보이지 않습니다";delete S.checks[t.pre+L.n]}}else if(add.length)why="unsure";
+    mallSay("장바구니에 제대로 담겼는지 확인하는 중입니다.");const z0=await mallOpen(X.cart,X.bag,r=>r.bag&&add.every(L=>r.rows.some(x=>sameRow(x,L))),10000);const z=await mallHad()||z0;
+    if(z?.rows?.length)for(const L of add){const r=z.rows.find(x=>sameRow(x,L));if(r){const S2=add.filter(x=>sameRow(x,L)),b0=base.get(r.id+"|"+(r.site||""))||0,ex=b0+S2.reduce((a,x)=>a+x.q,0);if(r.q>ex)L.over=r.q-ex;else if(S2.length<2&&r.q>b0)L.q=r.q-b0;else if(r.q<ex)L.lack=ex-r.q}else{L.st="miss";L.why="장바구니에 보이지 않습니다";delete S.checks[t.pre+L.n]}}else if(add.length)why="unsure";
+    // 장바구니에 남은 것 살피기: 같은 재료가 또 있는 것, 식단이 바뀌어 이제 안 사도 되는 것. 지우지 않고 알리기만 한다
+    if(z?.rows?.length&&!sel){const N1=tripList().flatMap(x=>x.s.buy.filter(e=>!e.ev)),want=new Set(N1.map(e=>e.name).concat((S.orders||[]).flatMap(o=>o.items.map(i=>i.n)))),R=z.rows.map(r=>({r,b:B.find(b=>sameRow(b,r))||{}})),nu=b=>String(b.use||"").replace("*","");ML.extra=[];
+      for(const {r,b} of R){const n=b.n||r.n;if(b.led&&b.use&&!want.has(nu(b))&&![...want].some(w=>bn(w)===bn(nu(b))))ML.extra.push({n:nu(b),name:n,q:r.q,k:"old"});else if(!b.use&&n){const e=N1.find(e=>B.some(x=>x.use===e.name)&&mallIs(e,{n}));if(e)ML.extra.push({n:e.name,name:n,q:r.q,k:"dup"})}}}
     // 주간배송 것이 담긴 것을 본 다음에만, 앞서 이 앱이 담은 새벽배송 것을 지운다
     if(z?.rows?.length)for(let k=0;k<moved.length;k++){const [L,o]=moved[k];if(L.st==="miss"||!z.rows.some(x=>sameRow(x,L)))continue;if(!z.rows.some(x=>x.id===o.id&&x.site===o.site)){L.gone=1;continue}
       mallSay(`새벽배송으로 담았던 것을 빼는 중 · ${k+1}/${moved.length} ${shortN(L.n)}`);ML.alert="";const same=old.filter(x=>x.id===o.id&&x.site===o.site&&x.st==="in").length>1;if(same)continue;
@@ -253,7 +284,8 @@ async function mallGo(pre,few,sel){
   for(const [L] of ML.moved||[])if(!L.gone&&L.st!=="miss")L.dup=1;
   for(const L of ML.log)if(L.st==="miss"){if(L.move)S.checks[t.pre+L.n]=1;else S.checks["~"+t.pre+L.n]=1}
   if(old.length)ML.log=old.map(o=>{const l=ML.log.find(l=>l.n===o.n);if(!l)return o;if(l.move&&l.st==="miss")return {...o,d:{how:"none"},stay:l.why||"담지 못했습니다"};return l.st==="miss"&&o.alt?{...o,go:"",fail:l.why||"담지 못했습니다"}:{...l,when:o.alt?.when||(l.move?o.d?.when:"")||""}});
-  S.mall={pre,sh:K,at:today(),why,log:ML.log.slice(0,80)};saveS();ML.end=1;NA.mallAuto(false);NA.keepOn(false);
+  const led=[...(ML.keep||mallLed(K)),...ML.log.filter(L=>L.st==="in"&&L.id&&!old.includes(L)).map(L=>({n:L.n,id:L.id,site:L.site||"",g1:L.g1||0,q:L.q,pre,at:today()}))].slice(-120),lo={...S.mall?.led,[K]:led};
+  S.mall={pre,sh:K,at:today(),why,log:ML.log.slice(0,80),led:lo,...(ML.extra?.length?{ex:ML.extra.slice(0,20)}:{})};saveS();ML.end=1;NA.mallAuto(false);NA.keepOn(false);
   const n=ML.log.filter(L=>L.st!=="miss").length,q=ML.log.filter(L=>L.st==="miss"&&(L.alt?.how==="day"||L.alt?.how==="post")).length;mallSay(why==="stop"?`멈췄습니다. ${n}가지를 담았습니다.`:why&&why!=="unsure"?mallWhy(why,N1):`${ML.log.length}가지 가운데 ${n}가지를 담았습니다.${q?` ${q}가지는 다른 배송에 있습니다.`:""}`,[["close",q?"결과 보고 고르기":"결과 보기",1],...(why==="block"?[]:[["bag","장바구니 보기"]])]);
 }
 const mallWhy=(k,n)=>({net:"인터넷이 끊겨 멈췄습니다.",login:`${n} 로그인이 풀려 멈췄습니다. 다시 누르면 로그인부터 합니다.`,block:`${jo(n,"이","가")} 자동으로 담는 것을 막아 멈췄습니다. 이제는 '하나씩 직접 담기'로 해 주세요.`,page:`${n} 화면이 바뀌어 담지 못했습니다. '하나씩 직접 담기'로 해 주세요.`,unsure:`담았지만 장바구니를 확인하지 못했습니다. ${n}에서 한번 봐 주세요.`})[k]||"";
@@ -290,13 +322,17 @@ function shipCard(M){
 }
 const mallNeed=L=>{const t=tripList().find(x=>x.pre===S.mall?.pre),e=t?.s.buy.find(x=>x.name===L.n);return e?mallWant(e).g:0};
 let mallNext=null;
+function mallEx(M,nm){
+  const D=(M.ex||[]).filter(x=>x.k==="dup"),O=(M.ex||[]).filter(x=>x.k==="old"),V=M.log.filter(L=>L.over),W=M.log.filter(L=>L.lack),li=(x,t)=>`<p style="margin:0"><b>${esc(shortN(x.n))}</b> ${esc(x.name)} ${t}</p>`;if(!D.length&&!O.length&&!V.length&&!W.length)return "";
+  return `<div class="card"><h3>결제 전에 볼 것 ${D.length+O.length+V.length+W.length}</h3>${D.length?`<p class="note">같은 재료가 장바구니에 하나 더 있습니다. 필요 없으면 ${nm}에서 지우세요.</p>${D.map(x=>li(x,x.q+"개")).join("")}`:""}${O.length?`<p class="note">식단이 바뀌어 이제 안 사도 되는 것입니다.</p>${O.map(x=>li(x,x.q+"개")).join("")}`:""}${V.length?`<p class="note">담으려던 것보다 많이 담겼습니다.</p>${V.map(L=>li(L,L.over+"개 더 많음")).join("")}`:""}${W.length?`<p class="note">담으려던 것보다 적게 담겼습니다.</p>${W.map(L=>li(L,L.lack+"개 모자람")).join("")}`:""}</div>`;
+}
 function mallSheet(){
   const M=S.mall,nm=STORE[M?.sh||"ssg"][0],X='<button data-act="close">닫기</button>';if(!M)return `<div class="row"><h2 class="grow">${nm}에 담은 것</h2>${X}</div>`;
   const I=M.log.filter(L=>L.st==="in"),H=M.log.filter(L=>L.st==="had"),N=M.log.filter(L=>L.st==="miss"),sum=I.reduce((a,L)=>a+L.p*L.q,0),t=tripList().find(x=>x.pre===M.pre),left=t?cartOf(t).left.length:0,top=N.some(L=>L.alt?.id&&!S.checks["#"+M.pre+L.n]);   // 물어볼 것이 있으면 맨 위에
-  return `<div class="row"><h2 class="grow">${nm}에 ${I.length}가지 담음</h2>${X}</div>${M.why&&M.why!=="stop"?`<p class="note warnline"><b>${esc(mallWhy(M.why,nm))}</b></p>`:""}
+  return `<div class="row"><h2 class="grow">${!I.length&&H.length?`${nm} 장바구니에 이미 있습니다`:`${nm}에 ${I.length}가지 담음`}</h2>${X}</div>${mallEx(M,nm)}${M.why&&M.why!=="stop"?`<p class="note warnline"><b>${esc(mallWhy(M.why,nm))}</b></p>`:""}
 ${shipCard(M)}${top?lostCard(M,N,nm):""}${!N.some(L=>!S.checks["#"+M.pre+L.n])&&shipOf(M)?.mv.length?`<button class="primary" data-act="lostok" data-p="${esc(M.pre)}">${shipOf(M).mv.length}가지 주간배송으로 옮기기</button>`:""}${M.log.some(L=>L.dup)?`<div class="card"><p class="warnline" style="margin:0"><b>두 번 담겨 있습니다: ${M.log.filter(L=>L.dup).map(L=>esc(shortN(L.n))).join(", ")}</b><br>${nm} 장바구니에서 새벽배송 쪽 것을 지우고 결제하세요.</p></div>`:""}
 ${I.length?`<p style="margin:0">모두 약 <b>${won(sum)}</b>. ${nm} 앱 장바구니에서 보고 결제하세요.</p><div class="card">${I.map(L=>`<div class="mallrow"><span class="grow"><b>${esc(shortN(L.n))}</b> <small class="note">살 것 ${esc(L.want)}</small><br>${esc(L.name)}${L.how?`<br><small class="note"><b>${HOWN[L.how]}</b>${L.when?" "+esc(L.when):""}</small>`:""}${L.tag?`<br><small class="note">${esc(L.tag)}</small>`:""}${L.stay?`<br><small class="note">주간배송으로 못 바꿔 새벽배송에 그대로 있음: ${esc(L.stay)}</small>`:""}${L.kalt?`<br><small class="note">꼭 맞는 부위가 없어 대신 쓸 수 있는 <b>${esc(L.kalt)}</b>로 담음</small>`:""}${L.org?`<br><small class="note">친환경 상품이 없어 일반 상품으로 담음</small>`:""}</span><span class="qp"><span class="q">${L.q}개</span><small class="note">${(L.p*L.q).toLocaleString()}원</small></span></div>`).join("")}</div>`:""}
 ${top?"":lostCard(M,N,nm)}
-${H.length?`<div class="card"><h3>이미 장바구니에 있던 것 ${H.length}</h3><p class="note">두 번 담기지 않게 더 담지 않았습니다. 모자라면 ${nm}에서 수량만 늘리세요.</p><p style="margin:0">${H.map(L=>`${esc(shortN(L.n))} ${L.q}개`).join(", ")}</p></div>`:""}
+${H.length?`<div class="card"><h3>이미 장바구니에 있던 것 ${H.length}</h3><p class="note">두 번 담기지 않게 더 담지 않았습니다.</p>${H.map(L=>`<p style="margin:0"><b>${esc(shortN(L.n))}</b> ${L.name?esc(L.name)+" ":""}${L.q}개${L.less?` <small class="note"><b>살 양(${esc(L.want)})보다 적습니다</b></small>`:""}</p>`).join("")}</div>`:""}
 ${left&&M.why!=="block"&&M.why!=="page"?`<button class="primary" data-act="mallgo" data-p="${esc(M.pre)}">남은 ${left}가지 이어서 담기</button>`:""}<button data-act="shopapp" data-k="${M.sh||"ssg"}">${nm} 앱 열기</button>${I.length+H.length?`<button class="primary" data-act="order" data-p="${esc(M.pre)}">결제했어요 · 배송 날짜 고르기</button>`:""}`;
 }
