@@ -84,7 +84,7 @@ async function agentExec(o,ops,c=[],say=""){
   const undo=ops.find(x=>x.t==="undo");if(undo){const f=agUndo;agUndo=null;o.busy=0;o.act=null;if(f){f();o.act={done:["방금 한 일을 되돌렸습니다"],no:[],diff:[],say:""}}else o.act={done:[],no:["되돌릴 것이 없습니다"],diff:[],say:""};return}
   ops=[...ops].sort((a,b)=>(b.t==="keep")-(a.t==="keep"));const back=keepAll(),old=cp(S.plan),b0=buyNow(),done=[],no=[];let re=0,mv=0;agOpen=null;agHate=[];HUSH=[];clearTimeout(bgT);TUNE++;
   try{
-    for(const x of ops.slice(0,25)){const T=Object.hasOwn(AGTOOL,x?.t)&&AGTOOL[x.t];if(!T)continue;if(x.t==="menu"){c=c.concat(wishClean(x.c));continue}let r;try{r=T[1](x)}catch(e){console.error("agent",x.t,e);r={no:"하다가 막혔습니다: "+x.t}}if(r?.no)no.push(r.no);else if(r){done.push(r);if(!/^(open|find|buy|unbuy|like|salt|keep|made)$/.test(x.t))mv=1;if(T[2])re=1}}
+    for(const x of ops.slice(0,25)){const T=Object.hasOwn(AGTOOL,x?.t)&&AGTOOL[x.t];if(!T)continue;if(x.t==="menu"){c=c.concat(wishClean(x.c));continue}let r;try{r=T[1](x)}catch(e){console.error("agent",x.t,e);r={no:"하다가 막혔습니다: "+x.t}}if(r?.no)no.push(r.no);else if(r){done.push(r);if(!/^(open|find|buy|unbuy|like|salt|keep|made|meal)$/.test(x.t))mv=1   /* 한 끼만 정했으면 다른 끼니는 건드리지 않는다 */;if(T[2])re=1}}
     if(agHate.length)c=c.concat(agHate.map(n=>({k:"no",v:n,l:n,d:[],m:""})));
     if(re){S.seed++;markPick();S.plan=withRecs(()=>regen(S.plan,S.set,FS(),recs(),today(),S.seed*97));S.checks=keepOwn();fitSoon()}
     for(const x of c)if(x.d?.length&&(x.m||x.k==="off"||x.k==="chg"))for(const d of x.d)for(const m of x.m||"bld")pinSet(d+m,false);
@@ -133,7 +133,8 @@ ${log.length?`\n앞서 나눈 말\n${log.slice(-6).join("\n")}\n`:""}${more?`\n�
 - "고정, 그대로 둬, 건드리지 마"는 반드시 keep으로 고정한 뒤 나머지를 하세요. "28일은 빼고 짜줘"도 그날은 keep입니다. "만들어 둔 음식으로 짜줘"는 made이고, 말한 날만 d에 적으세요.
 - 도구로 할 수 없는 것은 알겠다고 하지 말고, 그 부분은 못 한다고 say에 적으세요.
 - 물음에는 say로 답하고 do는 비웁니다. 냉장고와 식단에 적힌 것만 사실로 말하고, 모르면 모른다고 하세요.
-- 요리 이름을 콕 집어 넣으려면 먼저 find로 앱에 있는지 찾으세요. 결과를 받은 다음 번에는 find를 되풀이하지 마세요.
+- "오늘 아침 만들어 둔 짜장밥이랑 계란국"처럼 끼니와 먹을 음식을 말하면 meal을 쓰고, 말한 음식을 빠짐없이 n에 적으세요. 앱에 없는 이름이어도 그대로 적습니다.
+- 그 밖에 요리 이름을 콕 집어 넣으려면 먼저 find로 앱에 있는지 찾으세요. 결과를 받은 다음 번에는 find를 되풀이하지 마세요.
 - 뜻이 두 가지로 갈려 잘못 고치면 곤란할 때만 ask에 짧게 되묻고 do는 비웁니다.
 - 앱에 없는 기능(결제, 주문, 알람, 날씨 등)은 못 한다고 말하고, 가까운 기능이 있으면 알려 주세요.
 - 고기와 조개는 속까지 익히게 안내하고, 병이나 약에 관한 판단은 의사나 약사에게 묻도록 하세요.
@@ -150,10 +151,10 @@ ${log.length?`\n앞서 나눈 말\n${log.slice(-6).join("\n")}\n`:""}${more?`\n�
 // 한마디를 받아 끝까지 한다. 쉬운 말은 앱이 바로, 나머지는 Claude가 뜻을 읽는다
 async function agentGo(o,txt){
   o.txt=txt;o.act=null;o.ans=null;o.lost=[];o.c=[];o.r=null;o.late="";o.log=o.log||[];
-  const sp=askSplit(txt),ops=[],rest=[];for(const c of agSplit(sp.R)){const x=localOp(c);if(x)ops.push(...x);else rest.push(c)}
+  const sp=askSplit(txt),ML=withRecs(()=>mealLines(sp.R)),ops=[...ML.ops],rest=[];for(const c of agSplit(ML.rest)){const x=localOp(c);if(x)ops.push(...x);else rest.push(c)}
   const p=rest.length?wishParse(rest.join(", ")):{c:[],lost:[]},ansL=sp.Q.map(q=>{let h="";try{h=withRecs(()=>ansOne(q))}catch(e){console.error("ans",e)}return {q,h}}),easy=!p.lost.length&&ansL.every(a=>a.h);
   if(!easy&&canAI()){
-    o.busy=1;o.think=1;drawSheet();try{const r=await agentAsk(txt,o.log);if(SH!==o)return;{const L=agSplit(txt).flatMap(c=>pinOp(c)||[]);for(const x of L)if(!r.ops.some(y=>y.t===x.t))r.ops.unshift(x)}   // 고정해 달라고 했는데 말로만 답하면 앱이 직접 고정한다
+    o.busy=1;o.think=1;drawSheet();try{const r=await agentAsk(txt,o.log);if(SH!==o)return;{const L=agSplit(txt).flatMap(c=>pinOp(c)||[]);for(const x of L)if(!r.ops.some(y=>y.t===x.t))r.ops.unshift(x);if(!r.ops.some(y=>y.t==="meal"))r.ops.unshift(...ML.ops)}   // 고정해 달라고 했는데 말로만 답하면 앱이 직접 고정한다
       o.log.push("사용자: "+txt,"앱: "+(r.say||r.ask||"")+(r.ops.length?" (도구: "+r.ops.map(x=>x.t).join(", ")+")":""));o.think=0;
       if(r.ops.length)await agentExec(o,r.ops,[],r.say);else o.act={done:[],no:[],diff:[],say:r.ask||r.say||"무엇을 도와드릴지 모르겠습니다. 조금 더 적어 주세요.",ask:!!r.ask}}
     catch(e){o.think=0;if(SH!==o)return;o.err=e?.code==="none"?"":aiErr(e);o.ans=ansL.filter(a=>a.h);o.lost=p.lost.concat(ansL.filter(a=>!a.h).map(a=>a.q));if(ops.length)await agentExec(o,ops,p.c)}

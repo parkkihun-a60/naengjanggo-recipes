@@ -176,5 +176,5 @@ function liteTip(k,u){
 }
 function timeTxt(k){const ml=S.plan.meals[k],L=ml.d.filter(e=>isDish(e)&&e.st==="fresh"&&e.c===DAY(k)&&!S.plan.cooked[bk(e)]).map(e=>recOf(e.r)).filter(r=>r?.steps);if(!L.length)return "데우거나 꺼내기만";return `손 가는 시간 약 ${handOf(L)}분${spanOf(L)>handOf(L)+8?`, 다 되기까지 ${spanOf(L)}분`:""}`}
 const MTO={b:[[10,"10분"],[15,"15분"],[25,"25분"],[0,"넉넉히"]],l:[[20,"20분"],[30,"30분"],[45,"45분"],[0,"넉넉히"]],d:[[30,"30분"],[50,"50분"],[70,"70분"],[0,"넉넉히"]]};
-const mtCard=()=>`<div class="card"><p class="note">그 끼니에 직접 손이 가는 시간입니다. 끓이거나 굽는 동안은 빼고 셉니다. 쉬는 날은 1.5배까지 씁니다.</p>${[..."bld"].map(m=>{const v=S.set.mt?.[m]??MTD[m];return `<div class="opt"><b>${MEALS[m]}</b><div class="chips">${MTO[m].map(([x,t])=>chip(v===x,"mtset",`data-m="${m}" data-v="${x}"`,t)).join("")}</div></div>`}).join("")}</div>`;
+const mtCard=(more="")=>`<div class="card"><p class="note">아침·점심·저녁은 <b>그 끼니에 손이 가는 시간</b>입니다. 끓이거나 굽는 동안은 빼고 셉니다. 쉬는 날은 1.5배까지 씁니다.</p>${[..."bld"].map(m=>{const v=S.set.mt?.[m]??MTD[m];return `<div class="opt"><b>${MEALS[m]}</b><div class="chips">${MTO[m].map(([x,t])=>chip(v===x,"mtset",`data-m="${m}" data-v="${x}"`,t)).join("")}</div></div>`}).join("")}${more}</div>`;
 const MENUACT={mtset(e){const {m,v}=e.dataset;S.set.mt={...MTD,...S.set.mt,[m]:+v};replan(`${MEALS[m]} 시간을 ${+v?v+"분에":"넉넉하게"} 맞춰 식단을 다시 짰습니다.`)}};

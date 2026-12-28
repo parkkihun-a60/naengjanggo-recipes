@@ -87,3 +87,62 @@ const PINACT={
   pinday(e){const d=e.dataset.d,on=!pinDay(d),u=keepAll();for(const m of "bld")if(!lateMeal(d+m)||!on)pinSet(d+m,on);setSave();toast(on?`${dn(d)} 식단을 고정했습니다. 다시 짜도 바뀌지 않습니다.`:`${dn(d)} 고정을 풀었습니다.`,u)}
 };
 const pinPill=k=>isPin(k)?'<span class="pill pinp">고정</span>':"";
+// ───── 끼니에 음식을 콕 집어 정하기 ─────
+// "오늘 아침 만들어둔 짜장밥이랑 계란국, 점심은 볶음밥"처럼 끼니와 음식 이름을 말하면, 여러 가지여도 말한 그대로 놓고 고정한다
+const mNorm=s=>String(s||"").replace(/\s/g,"").replace(/계란/g,"달걀").replace(/오뎅/g,"어묵").replace(/돈까스/g,"돈가스").replace(/스프/g,"수프").replace(/쇠고기/g,"소고기").replace(/자장/g,"짜장"),mStem=s=>mNorm(s).replace(/(소스|덮밥|밥|면)$/,"");
+// 냉장고의 만들어 둔 음식. 짜장밥이라고 해도 "짜장"이나 "짜장소스"를 찾는다
+function homeDish(n,d){const s=mNorm(n),t=mStem(n),now=today(),L=F.filter(i=>i.kind==="dish"&&i.exp>=now).sort((a,b)=>(b.exp>=d)-(a.exp>=d)||(a.exp<b.exp?-1:1)),nm=i=>mNorm(i.n);
+  return L.find(i=>nm(i)===s)||t.length>1&&L.find(i=>mStem(i.n)===t)||s.length>2&&L.find(i=>nm(i).endsWith(s)||nm(i).length>2&&s.endsWith(nm(i)))||null}
+const bookOf=n=>{const s=mNorm(n);return recs().find(r=>r.ro&&!r.q&&mNorm(r.n)===s)||null};
+const bookLike=n=>{const s=mNorm(n);if(s.length<2)return null;const L=recs().filter(r=>r.ro&&!r.q&&r.ing?.length&&mNorm(r.n).endsWith(s)&&fits(r,S.set)),hc=homeCan(today());return L.sort((a,b)=>(!!learned(b)-!!learned(a))*2+(hc?(hc(b)-hc(a))*3:0)||a.n.length-b.n.length)[0]||null};
+const cleanDish=n=>String(n||"").replace(/[<>&"'|#]/g," ").replace(/\s+/g," ").trim().slice(0,30);
+// 음식 여러 가지를 그 끼니에 놓는다. more면 있던 것에 더한다. 냉장고에도 레시피에도 없으면 만들어 둔 음식으로 적는다
+function mealSet(k,N,{made,more}={}){
+  const P=S.plan,d=DAY(k),now=today(),note=[],put=[];pinSet(k,false,P);
+  if(isOff(S.set,d))S.set.off=S.set.off.filter(x=>x!==d);if(P.rec?.[k])delete P.rec[k];if(!eaters(S.set,P,k).length)for(const p of S.set.people)setEat(S.set,P,k,p.id,true);
+  const old=P.meals[k]&&cp(P.meals[k]);if(old&&!more)dropMeal(P,k,now);
+  const D=more&&old?old.d.filter(isDish):[],w=weight(S.set,P,k);
+  for(const x of N){const n=cleanDish(x.n||x),mk=x.made??made,h=homeDish(n,d),r=h?null:!mk&&(bookOf(n)||bookLike(n));if(!n)continue;let e;
+    if(h)e={r:h.n,c:h.buy&&h.buy<=now?h.buy:now,st:"stock"};
+    else if(r){e={r:r.n,c:d,st:"fresh"};if(d<=spanEnd()&&homeCan(d)&&!homeCan(d)(r))note.push(`${r.n}: 지금 집에 없는 재료가 있습니다`)}
+    else{const id=bestShelf(S.set,"냉장",false)?.id;if(id)addItem(newItem(S.set,n,now,{kind:"dish",shelf:id,por:half(w)}));e={r:n,c:now,st:"stock"};note.push(`${n}: 냉장고에 적혀 있지 않아 ${half(w)}인분 있는 것으로 함께 적었습니다`)}
+    if(D.some(y=>y.r===e.r))continue;D.push(e);put.push(e.r)}
+  const R=D.map(e=>stockRole(e.r)),pi=R.findIndex((r,i)=>/P/.test(r)&&recOf(D[i].r)),bowl=D.length===1&&/밥$|죽$|국밥|카레|짜장|짬뽕|라면|국수|우동|냉면|파스타|스파게티|피자|샌드위치|토스트|버거|떡볶이/.test(mNorm(D[0].r)),t=bowl?"E":pi>=0?"P":D.length===1&&/E/.test(R[0])&&!/[BS]/.test(R[0])?"E":D.length>1||!/E/.test(R[0]||"")?"T":"E";if(pi>0)D.unshift(D.splice(pi,1)[0]);
+  const base=(old?.d||[]).filter(e=>!isDish(e)&&e.st==="base");P.meals[k]={t,d:[...D,...(t==="T"?base.length?base:[{r:"김치",st:"base"}]:more?base:[])]};(P.force=P.force||{})[k]=t;
+  // 국이나 반찬 하나만 말했으면 그것은 지키고 나머지는 앱이 어울리게 채운다. 그 밖에는 말한 그대로 고정한다
+  const solo=t==="T"&&D.length===1;if(solo)(P.own=P.own||{})[k+"|"+D[0].r]=1;else pinSet(k,true,P);
+  return {put,note,solo};
+}
+AGTOOL.meal=['그 끼니를 사용자가 말한 음식으로 정하고 고정하기. 음식은 여러 가지여도 모두 적는다. 냉장고에 만들어 둔 음식도, 앱에 없는 음식 이름도 된다. 끼니마다 한 번씩 쓴다 {d:"날짜", m:"b|l|d", n:["음식 이름"], made:만들어 두었거나 산 음식이면 true, more:지금 메뉴에 더하기만 하면 true}',o=>{
+  const N=(Array.isArray(o.n)?o.n:[o.n]).map(x=>typeof x==="object"&&x?x:cleanDish(x)).filter(Boolean).slice(0,6),K=agDays(o).filter(k=>DAY(k)>=today());if(!N.length)return {no:"음식 이름이 없습니다"};if(!/^[bld]$/.test(o.m)||!K.length)return {no:"어느 끼니인지 모르겠습니다"};if(K.every(k=>S.plan.ate[k]))return {no:`${agK(K)}은 이미 드신 것으로 적혀 있습니다`};
+  let r;for(const k of K)if(!S.plan.ate[k])r=mealSet(k,N,{made:!!o.made,more:!!o.more});return `${agK(K)}: ${r.put.join(", ")||"그대로"}${o.more?" 더함":"(으)로 정함"}. ${r.solo?"나머지는 어울리는 것으로 채웁니다":"다시 짜도 안 바뀝니다"}${r.note.length?`. ${r.note.join(". ")}`:""}`.replace(/(.)\(으\)로/,(m,a)=>a+(josaRo(a)?"으로":"로"))}];
+// 글에서 "끼니 + 음식 이름들"만 떼어 낸다. 나머지 글은 그대로 돌려준다
+const MNOT=/빼|싫|말고|없이|안먹|못먹|외식|약속|간단|가볍|고정|뭐|무엇|추천|다른|바꾸지|질려|질렸|취소|건너|패스|굶|짜줘|짜자|짜봐|차려진|먼저|샀|사왔|얼려|녹여|넣어놨|넣어뒀|버렸|떨어졌|남았/,MMADE=/(?:이미\s*)?(?:만들어|해|끓여|볶아|구워|무쳐|부쳐|조려|재워|삶아|얼려|사|시켜|포장해|받아)\s*(?:둔|두었던|뒀던|놓은|논|놨던|온|왔던)\s*(?:거|것)?|남은|남아\s*있는|먹던|집에\s*있는|냉장고에\s*있는|있는/g;
+const MEND0=/\s*(?:으로|로)?\s*(?:좀\s*)?(?:먹을래요?|먹을게요?|먹을께요?|먹을거야|먹을꺼야|먹을거예요|먹을거|먹을꺼|먹을\s*거야|먹을\s*거|먹을\s*예정\S*|먹자|먹고싶\S*|먹고\s*싶\S*|먹는다|먹어요?|먹기로\S*|먹기|먹었어요?|먹었다|먹었음|먹음|할래요?|할게요?|할거야|하자|할\s*거야|해줘요?|해\s*줘요?|해주세요|차려줘|정해줘|지정해줘|지정|바꿔줘요?|바꿔|변경해줘|변경|넣어줘요?|넣어|올려줘|추가해줘요?|추가해|추가|더해줘|하나\s*더|부탁해?|줘|이야|예요|이에요|임)\s*$/;
+function mealFoods(s){
+  const made=MMADE.test(s);MMADE.lastIndex=0;let x=" "+s.replace(MMADE," ").replace(/\s+/g," ").trim();for(let i=0;i<3;i++)x=x.replace(MEND0,"");
+  x=x.replace(/^\s*(?:에는|에|은|는|엔|메뉴는|메뉴|식단은|식단)(?=\s|$)/," ");
+  const know=n=>!!bookOf(n)||!!homeDish(n,today()),gen=/^(만든|만들어둔)?(음식|반찬|요리|메뉴|거|것|걸|국|밥|찌개)(으로|로)?$/,good=n=>!gen.test(n)&&(!!bookOf(n)||F.some(i=>i.kind==="dish"&&mNorm(i.n)===n)||n.length>1&&n.length<15&&!ING[n]&&!agId0(n)&&(ISMEAL.test(n)||made)),L=[];
+  // 조사 떼기. "구이, 말이, 떡볶이"의 이는 조사가 아니다
+  const cut=z=>{const a=z.replace(/(?:으로|을|를|은|는|가|도|만|에|로)$|(?<!구|말|볶)이$/,"");return a!==z&&good(mNorm(a))?a:z};
+  for(let q of x.split(/\s*[,+&·]\s*|(?<=[가-힣])랑(?=\s|$)|(?<=[가-힣])\s*하고(?=\s|$)|(?<=[가-힣])(?:와|과)\s|\s및\s|\s그리고\s/)){q=q.trim().replace(/^(?:그리고|또|좀|저는|나는|우리는?)\s+/,"");if(!q)continue;q=cut(q);
+    const W=q.split(" ").filter(Boolean).map(cut),all=W.length>1&&W.every(z=>good(mNorm(z)));
+    if(all&&!bookOf(q)){L.push(...W);continue}if(!good(mNorm(q)))return null;L.push(q)}
+  return L.length?{L:[...new Set(L)],made,know:n=>know(n)}:null;
+}
+const agId0=n=>!!(ING[bn(n)]||F.some(i=>i.kind!=="dish"&&mNorm(i.n)===mNorm(n)));
+function mealLines(txt){
+  const ops=[],rest=[],SEG=String(txt||"").replace(/([^\s,.!;\n])\s+(?=(?:(?:오늘|내일|모레|[월화수목금토일]요일|\d{1,2}일)\s*(?:은|는|에)?\s*)?(?:아침|점심|저녁)(?:은|는|에는|에|엔|으로|메뉴|\s|$))/g,"$1\n").split(/[.!;\n]+|,\s*(?=(?:오늘|내일|모레|[월화수목금토일]요일|\d{1,2}일|아침|점심|저녁))/).map(x=>x.trim()).filter(Boolean);
+  let day=null,pre="";const X=[];
+  for(const c0 of SEG){const c=pre?pre+" "+c0:c0;pre="";const w=wWhen(c),t=mNorm(c);
+    // "오늘" 다음 줄에 "아침 짜장밥"이 오는 꼴
+    if(w.d.length&&!w.m&&!mNorm(w.rest).replace(/^[은는에]$/,"")){pre=c;continue}
+    const f=w.m&&!MNOT.test(t)&&!isQ(c)&&!S.set.people.some(p=>p.name.length>1&&t.includes(p.name))?mealFoods(w.rest):null,a=f?.L[0];
+    X.push({c,w,t,f,go:!!f&&(f.made||f.L.length>1||!!homeDish(a,today())||!bookOf(a)&&!bookLike(a))})}
+  // 한 끼라도 콕 집어 말했으면 같은 글의 다른 끼니도 똑같이 정한다
+  const any=X.some(x=>x.go);
+  for(const {c,w,t,f} of X){if(!any||!f){rest.push(c);if(w.d.length)day=w.d;continue}
+    const ate=/먹었|먹음/.test(t),d=w.d.length?w.d:day||[lateMeal(today()+w.m)&&!ate?addDays(today(),1):today()];day=d;
+    ops.push({t:"meal",d,m:w.m,n:f.L,made:f.made,more:/추가|하나더|더해/.test(t)});if(ate)ops.push({t:"ate",d:d[0],m:w.m,how:"ate"})}
+  if(pre)rest.push(pre);return {ops,rest:rest.join(", ")};
+}

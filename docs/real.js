@@ -100,7 +100,7 @@ ${SH.sel.length?`<div class="card"><h3>드신 것 ${SH.sel.length}가지</h3>${S
 }};
 function dishOut(){
   const q=(SH?.dq||"").trim();if(!q)return "";if(SH.t==="swap"){const L=seekDish(q,r=>r.ro&&fits(r,S.set)&&!S.plan.meals[SH.k].d.some(e=>e.r===r.n));return `<div class="card klist">${dishRows(L,"setrec")||'<p class="note">찾는 요리가 없거나 피할 음식이 들어 있습니다.</p>'}</div>`}
-  if(SH.t==="addm")return `<div class="card klist">${dishRows(seekDish(q,r=>r.ro&&fits(r,S.set)),"addpick")||'<p class="note">찾는 요리가 없거나 피할 음식이 들어 있습니다.</p>'}</div>`;
+  if(SH.t==="addm"){const L=seekDish(q,r=>r.ro&&fits(r,S.set)),nm=cleanDish(q);return `<div class="card klist">${dishRows(L,"addpick")}${nm.length>1&&!L.some(r=>mNorm(r.n)===mNorm(nm))&&!/^[ㄱ-ㅎ ]+$/.test(nm)?`<button class="krow newi" data-act="addpick" data-x="1" data-n="${esc(nm)}"><b>+ "${esc(nm)}" 이름 그대로 넣기</b><span>만들어 두었거나 산 음식</span></button>`:L.length?"":'<p class="note">찾는 요리가 없거나 피할 음식이 들어 있습니다.</p>'}</div>`}
   const L=seekDish(q),nm=q.replace(/[<>&"'|#]/g," ").replace(/\s+/g," ").trim();return `<div class="card klist">${dishRows(L,"realset")}${nm.length>1&&!L.some(r=>r.n.replace(/\s/g,"")===nm.replace(/\s/g,""))&&!/^[ㄱ-ㅎ ]+$/.test(nm)?`<button class="krow newi" data-act="realset" data-n="${esc(nm)}"><b>+ "${esc(nm)}" 이름 그대로 적기</b><span>목록에 없을 때</span></button>`:""}</div>`;
 }
 document.addEventListener("input",e=>{if(e.target.id!=="dish-q"||!SH)return;SH.dq=e.target.value;$("dish-out").innerHTML=dishOut();for(const id of ["dish-tip","dish-more"]){const c=$(id);if(c)c.hidden=!!SH.dq.trim()}});

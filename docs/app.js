@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=90,APPN="1.89";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=91,APPN="1.90";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -847,10 +847,14 @@ ${opt("습관","해당하는 것만 누르세요.",Object.keys(HABIT).map(k=>chi
 ${opt("안 먹는 것","이 재료가 든 요리가 덜 나옵니다.",HATE.filter(w=>!p.no?.includes(w)).map(w=>chip(false,"pno",`data-p="${p.id}" data-v="${w}"`,w)).join("")+(p.no||[]).map(w=>chip(true,"pno",`data-p="${p.id}" data-v="${esc(w)}"`,esc(w)+" ×")).join(""))}
 <div class="row"><input class="field grow" id="no-${p.id}" placeholder="다른 재료" autocomplete="off" aria-label="${esc(p.name)} 안 먹는 재료" style="width:auto"><button data-act="pnoadd" data-p="${p.id}">추가</button></div>
 <p class="note">안 먹는 것은 덜 나오게만 합니다. 알레르기는 아래 '피할 음식'에 넣어야 완전히 빠집니다.</p></div></details></div>`;
+// 요리 하나의 시간 한도와 세는 법. '요리 시간' 한곳에서 고른다
+const isOnDay=k=>(k==="wd"?[1,2,3,4,5]:[6,0]).some(d=>S.set.cook.includes(d));
+const dishTime=k=>{const s=S.set,v=s[k];return opt(`요리 하나의 한도 · ${k==="wd"?"평일":"주말"}`,v.max?`${s.tby?"손이 가는 시간이 ":""}${mTxt(v.max)} 안인 요리만 나옵니다. 국과 반찬은 따로 셉니다.`:"한도가 없습니다. 오래 걸리는 요리도 나옵니다.",[...new Set([10,15,20,25,30,40,60,v.max||30])].sort((a,b)=>a-b).map(m=>[m,mTxt(m)]).concat([[0,"한도 없음"]]).map(([m,t])=>chip(v.max===m,"daymax",`data-k="${k}" data-i="${m}"`,t)).join(""))};
+const dishBy=()=>opt("요리 하나의 시간 세는 법",S.set.tby?"손이 가는 시간만 셉니다. 푹 끓이거나 오븐에 굽는 요리도 나옵니다.":"끓이고 굽는 시간까지 모두 셉니다.",[[0,"모두 걸리는 시간"],[1,"손 가는 시간만"]].map(([m,t])=>chip((S.set.tby||0)===m,"daytby",`data-i="${m}"`,t)).join(""));
+const dishTimes=()=>{const K=["wd","we"].filter(isOnDay);return K.map(dishTime).join("")+(K.some(k=>S.set[k].max)?dishBy():"")};
 const dayCard=(k,name,days)=>{const s=S.set,v=s[k],on=days.some(d=>s.cook.includes(d)),wd=k==="wd",ms=[..."bld"].filter(m=>s.people.some(p=>p[k].includes(m))),lv=cookLv(s,k);
 return `<div class="card"><h3>${name}</h3>${opt("요리하는 날","불을 쓰는 날입니다. 끈 날은 만들어 둔 음식과 간편식으로 먹습니다.",days.map(d=>chip(s.cook.includes(d),"cookday",`data-i="${d}"`,W[d])).join(""))}
 ${on?opt("요리하는 사람 솜씨",lv?LVT[lv]:"요리 난이도를 가리지 않고 모두 나옵니다.",[0,1,2,3,4,5].map(n=>chip(lv===n,"daylv",`data-k="${k}" data-i="${n}"`,n?LV[n]:"상관없음")).join(""))+
-opt("요리 하나에 쓸 시간",v.max?`${s.tby?"손이 가는 시간이 ":""}${mTxt(v.max)} 안인 요리만 나옵니다. 국과 반찬은 따로 셉니다.`:"오래 걸리는 요리도 나옵니다.",[...new Set([10,15,20,25,30,40,60,v.max||30])].sort((a,b)=>a-b).map(m=>[m,mTxt(m)]).concat([[0,"넉넉히"]]).map(([m,t])=>chip(v.max===m,"daymax",`data-k="${k}" data-i="${m}"`,t)).join(""))+(v.max?opt("시간 세는 법",s.tby?"손이 가는 시간만 셉니다. 푹 끓이거나 오븐에 굽는 요리도 나옵니다.":"끓이고 굽는 시간까지 모두 셉니다.",[[0,"모두 걸리는 시간"],[1,"손 가는 시간만"]].map(([m,t])=>chip((s.tby||0)===m,"daytby",`data-i="${m}"`,t)).join("")):"")+
 (wd?opt("하루에 새로 만들 반찬",v.n?`평일 밥상마다 반찬 ${v.n}가지를 새로 만들고, 나머지는 만들어 둔 것을 꺼냅니다. 국은 따로입니다.`:"평일에는 반찬을 새로 만들지 않고 만들어 둔 것만 꺼냅니다.",[0,1,2].map(n=>chip(v.n===n,"dayn",`data-k="wd" data-i="${n}"`,n?n+"가지":"안 만듦")).join(""))
 :opt("평일에 먹을 것 미리 만들기",v.n?`쉬는 날 하루에 요리 ${v.n}가지까지 더 만들어 두고 평일에 나눠 먹습니다.`:"쉬는 날에 평일 음식을 미리 만들지 않습니다.",[0,1,2,3,4].map(n=>chip(v.n===n,"dayn",`data-k="we" data-i="${n}"`,n?n+"가지":"안 함")).join(""))):`<p class="note">요리하는 날이 없으면 미리 만들어 둔 음식과 간편식으로 채웁니다.</p>`}
 ${ms.map(m=>{const x=[...s.ms[k][m]];return opt(MEALS[m]+" 차림",x.length>1?`${x.map(t=>STYLE[t]).join(", ")}이 번갈아 나옵니다.`:STYLED[x[0]]+" 여러 개 누르면 번갈아 나옵니다.",Object.keys(STYLE).map(t=>chip(x.includes(t),"mstyle",`data-k="${k}" data-m="${m}" data-v="${t}"`,STYLE[t])).join(""))}).join("")}</div>`};
@@ -892,7 +896,7 @@ ${fold("baby","아기 이유식",(s.babies||[]).map(b=>esc(b.name)).join(", ")||
   if(setTab===5)h=dayTab();
   if(setTab===1)h=`<p class="note">바꿀 것만 '자세히'를 누르세요.</p>
 ${fold("shop","장보는 날",daysTxt(shopOf(s),"그때그때"),()=>`<div class="card"><div class="opt"><b>장보는 날</b><span class="note">${shopOf(s).length?"고른 요일에 한 번에 사는 것으로 짭니다. 그날까지 못 버티는 재료는 뒤쪽 날에 나오지 않습니다.":"요리하는 날마다 필요한 것을 사는 것으로 짭니다."}</span>${shopDays()}</div></div>`)}
-${fold("mt","끼니마다 쓸 시간",[..."bld"].map(m=>MEALS[m]+" "+((S.set.mt?.[m]??MTD[m])||"넉넉히")+((S.set.mt?.[m]??MTD[m])?"분":"")).join(", "),()=>mtCard())}
+${fold("mt","요리 시간",[..."bld"].map(m=>MEALS[m]+" "+((S.set.mt?.[m]??MTD[m])||"넉넉히")+((S.set.mt?.[m]??MTD[m])?"분":"")).join(", "),()=>mtCard(dishTimes()))}
 ${fold("wd","평일 요리",dayNow("wd",[1,2,3,4,5]),()=>`<div class="row"><button data-act="cookset" data-v="0,6">주말만 요리</button><button data-act="cookset" data-v="1,2,3,4,5">평일만 요리</button><button data-act="cookset" data-v="0,1,2,3,4,5,6">매일 요리</button></div>${dayCard("wd","평일",[1,2,3,4,5])}`)}
 ${fold("we","주말 요리",dayNow("we",[6,0]),()=>dayCard("we","주말",[6,0]))}
 ${fold("tool","조리도구",Array.isArray(s.tool)?s.tool.map(k=>TOOLS[k]).filter(Boolean).join(", ")||"없음":"아직 안 고름. 다 있는 것으로 봅니다",()=>`<div class="card" id="toolcard"><h3>조리도구</h3>${opt("집에 있는 것",Array.isArray(s.tool)?toolSay(s):"아직 안 고르셔서 다 있는 것으로 보고 짜고 있습니다. <b>없는 것을 눌러 끄세요.</b>",Object.keys(TOOLS).map(k=>chip(hasTool(s,k),"tool",`data-v="${k}"`,TOOLS[k])).join(""))}${Array.isArray(s.tool)?"":'<button data-act="toolall">모두 집에 있어요</button>'}</div>`)}
