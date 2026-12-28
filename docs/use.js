@@ -56,6 +56,12 @@ ${o?`<div class="card" style="background:var(--soft)"><p style="margin:0"><b>이
 }
 // 식단 화면 위쪽: 급한 것 둘만
 function duTop(){const L=duHot(2);return L.length?`<h3>기한 챙기기</h3>${L.slice(0,2).map(duRow).join("")}${L.length>2?`<button class="mini" data-act="tab" data-i="1">${L.length-2}가지 더 보기</button>`:""}`:""}
+// 장보기 화면: 집에 있는 것 가운데 기한이 열흘 안인 것을 언제 어느 요리에 먼저 쓰는지
+function duFirst(){
+  const L=duList(10).filter(x=>x.l>=0&&x.k!=="x"&&(x.it.g===undefined||x.it.g>crumb(x.it)*2));if(!L.length)return "";const on=L.filter(x=>x.u.ok.length),off=L.filter(x=>!x.u.ok.length),
+    row=x=>`<div class="ur"><span class="ud">${mdL(x.it.exp)}까지</span><span class="um"><b style="white-space:normal">${duRe(x.it)}</b> ${x.u.ok.length?[...new Map(x.u.ok.map(u=>[u.c+u.r,u])).values()].slice(0,2).map(u=>`${usDay(u.c)} ${esc(u.r)}`).join(", ")+(x.u.ok.length>2?` 외 ${x.u.ok.length-2}번`:""):"쓸 요리가 아직 없음"}</span>${x.u.ok.length?x.u.big&&x.it.g?`<small>${amtTxt(x.it.n,x.u.left)} 남음</small>`:"":x.it.kind==="dish"?"":`<button class="mini" data-act="due" data-id="${x.it.id}" data-v="swap">요리 넣기</button>`}</div>`;
+  return `<div class="card"><h3>집에 있는 것부터 씁니다</h3><p class="note">열흘 안에 기한이 오는 ${L.length}가지 가운데 <b>${on.length}가지</b>를 쓸 요리가 정해져 있습니다. 아래 살 것은 그러고도 모자란 재료입니다.</p>${off.slice(0,4).map(row).join("")}${on.length?`<details><summary>언제 쓰는지 보기</summary><div class="col" style="gap:6px;margin-top:8px">${on.map(row).join("")}</div></details>`:""}</div>`;
+}
 // 냉장고 화면: 챙길 것, 나중에 하기로 한 것, 그대로 두면 되는 것
 function duAll(){
   const A=duList(5),hot=A.filter(x=>x.k!=="fine"&&(x.it.dl!==today()||x.k==="old")),wait=A.filter(x=>x.k!=="fine"&&x.it.dl===today()&&x.k!=="old"),fine=A.filter(x=>x.k==="fine"),ice=hot.filter(x=>x.ice&&x.k!=="left"),old=hot.filter(x=>x.k==="old");

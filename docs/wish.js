@@ -86,6 +86,8 @@ const wLab=x=>x.v==="meal"?`${x.d?.length?x.d.slice(0,3).map(d=>dn(d)).join("·"
 // ───── 통째로 맞추기 ─────
 // 맞출 기간: 다음 장보기 전날까지. 바로 내일 장을 보면 그 다음 장보기 전날까지
 function spanEnd(){const now=today(),a=nextShop(S.set,addDays(now,1));if(!a)return addDays(now,6);if(diff(a,now)>2)return addDays(a,-1);const b=nextShop(S.set,addDays(a,1));return addDays(b||addDays(a,7),-1)}
+// 장본 뒤 한 주의 끝. 이번 구간이 장보기 전날까지일 때만 있다
+function wideEnd(){const e=spanEnd(),a=nextShop(S.set,addDays(today(),1));if(!a||a<=e)return "";const b=nextShop(S.set,addDays(a,1));return addDays(b||addDays(a,7),-1)}
 const buyFrom=()=>nextShop(S.set,addDays(today(),1))||today();
 const lateMeal=k=>DAY(k)===today()&&hourNow()>=MEND[MEAL(k)];
 function spanKeys(P,to,lock){
@@ -116,7 +118,7 @@ function spanScore0(P,to){
   if(w)for(const c of w.c)if(c.k==="use"){const L=X.filter(x=>isIt(x.i,c.v)),g0=L.reduce((a,x)=>a+x.g0,0),g=L.reduce((a,x)=>a+x.g,0);if(g0)s-=55*Math.max(0,g/g0-.1);by[c.v]={g0,g,id:L[0]&&idOf(L[0].i)}}
   if(w)for(const c of w.c)if(c.k==="want"&&!B.some(b=>recOf(b.r)&&wHit(c,recOf(b.r))))s-=40;
   for(const n in N)if(N[n]>2)s-=(N[n]-2)*3;
-  s+=wp*.6-buy.size*.35;return {s,short,left,by,buy:buy.size,X};
+  s+=wp*.6-(shop<=to&&to>spanEnd()?[...buy].reduce((a,n)=>a+Math.max(.3,Math.min(3,(PRICE[n]?priceOf(n)[0]:3000)/3000)),0)*3:buy.size*.35);return {s,short,left,by,buy:buy.size,X};
 }
 const nearMine=()=>[...F.filter(i=>i.kind!=="dish"&&i.buy>=addDays(today(),-3)),...S.orders.flatMap(x=>x.items)].map(i=>i.n.includes("#")?i.n:i.n+(i.kd?"#"+i.kd:""));
 // 다음 장보기 전까지는 집에 있는 재료로 되게 맞추고, 모자란 양을 적어 둔다
@@ -194,7 +196,7 @@ const tail=P=>{if(F.length)restock();fillPlan(P,S.set,FS(),recs(),today(),S.seed
 let TUNE=0;
 // 여러 벌을 짜 보고 가장 나은 것을 고른다. 폰이 멈추지 않게 한 벌마다 쉰다
 async function tuneSpan(o={}){
-  o={...o,lock:[...new Set([...(o.lock||[]),...Object.keys(S.plan.pin||{})])]};const id=++TUNE,to=o.to||spanEnd(),base=cp(S.plan),B0=cp(S.plan),lk=[],n=o.n||10;
+  o={...o,lock:[...new Set([...(o.lock||[]),...Object.keys((o.base||S.plan).pin||{})])]};const id=++TUNE,to=o.to||spanEnd(),base=cp(o.base||S.plan),B0=cp(base),lk=[],n=o.n||10;
   // 그대로 두기로 한 끼니는 짜는 동안 직접 고른 것처럼 지킨다
   for(const k of o.lock||[])for(const e of B0.meals[k]?.d||[]){const q=k+"|"+e.r;if(isDish(e)&&!B0.own?.[q]){(B0.own=B0.own||{})[q]=1;lk.push(q)}}
   let best=null,s0;const t0=Date.now();
@@ -217,17 +219,27 @@ async function tuneSpan(o={}){
 // 식단을 새로 짠 뒤: 화면은 바로 보여 주고, 뒤에서 몇 벌을 더 짜 보아 훨씬 나은 것이 있으면 바꾼다
 let bgT=0,bgMode=0,touchT=0;for(const t of ["pointerdown","keydown","scroll"])document.addEventListener(t,()=>{touchT=Date.now()},{passive:true,capture:true});
 // touch: 새로 짜지 않고, 급한 재료를 쓰거나 재료가 많이 없는 메뉴만 바꾼다(앱을 열 때와 재료를 넣은 뒤)
-function tuneSoon(touch=0,ms=500){bgMode=bgT&&bgMode===1?1:touch?2:1;clearTimeout(bgT);bgT=setTimeout(tuneBg,ms)}
-const fsig=()=>today()+F.filter(i=>i.kind!=="dish").map(i=>i.n+(i.kd||"")+Math.round((i.g||0)/20)+i.exp).sort().join();
+function tuneSoon(touch=0,ms=500){bgMode=bgT&&bgMode===1?1:touch===3?3:touch?2:1;clearTimeout(bgT);bgT=setTimeout(tuneBg,ms)}
+// 고기를 나눠 얼린 것처럼 양은 같고 자리만 나뉜 것은 바뀐 것으로 보지 않는다
+const fsig=()=>{const M={};for(const i of F)if(i.kind!=="dish"){const m=M[i.n+(i.kd||"")]=M[i.n+(i.kd||"")]||[0,i.exp];m[0]+=i.g||0;if(i.exp<m[1])m[1]=i.exp}return today()+Object.keys(M).sort().map(k=>k+Math.round(M[k][0]/20)+M[k][1]).join()};
+// 이미 담았거나 주문한 것이 있으면 그 재료에 맞춘 식단이므로 건드리지 않는다
+const bought=()=>!!S.orders?.length||Object.keys(S.checks||{}).some(k=>S.checks[k]&&!/^[#~]/.test(k));
+async function wideRun(P,op={n:6}){const to=wideEnd();if(!to||bought())return null;const e=spanEnd(),K=Object.keys(P.meals).filter(k=>DAY(k)<=e),w=await tuneSpan({...op,base:P,to,lock:K});if(!w||w.s<w.s0+2)return null;
+  holdMeals(w.P,P.meals,K);for(const k in w.P.meals)if(DAY(k)<=e&&!P.meals[k])delete w.P.meals[k];   // 재료가 모자란다고 이번 구간의 떡국 같은 것을 바꾸지 않는다
+  // 이번 구간에 새로 만들 것이 늘었으면 쓰지 않는다. 쉬는 날 미리 만들어 두는 것은 괜찮다
+  const B0=batches(P,S.set),B1=batches(w.P,S.set);for(const x in B1)if(!B0[x]&&B1[x].c>=today()&&B1[x].c<=e&&!w.P.cooked[x]&&!prepDay(S.set,B1[x].c))return null;
+  return w}
 async function tuneBg(){
-  const touch=bgMode===2;if(touch&&(SH||document.querySelector("dialog[open]"))){bgT=setTimeout(tuneBg,1500);return}bgT=0;const sg=fsig();if(touch&&(S.plan.quiet===today()||S.plan.tsig===sg))return;
+  const only=bgMode===3,touch=only||bgMode===2;if(touch&&(SH||document.querySelector("dialog[open]"))){bgT=setTimeout(tuneBg,1500);return}bgT=0;const sg=fsig();if(touch&&!only&&(S.plan.quiet===today()||S.plan.tsig===sg))return;
   if(window.NOTUNE||FS().filter(i=>i.kind!=="dish"&&!isX(i)&&i.exp>=today()).length<8||SH?.t==="wish")return;
   if(touch)S.plan.tsig=sg;   // 냉장고가 그대로면 앱을 열 때마다 다시 바꾸지 않는다
-  const j=JSON.stringify(S.plan),r=await tuneSpan(touch?{n:2,touch:1,ms:3000}:{n:6});if(!r||r.P===S.plan||r.s<r.s0+4||SH?.t==="wish"||JSON.stringify(S.plan)!==j)return;
+  const j=JSON.stringify(S.plan),op=touch?{n:2,touch:1,ms:3000}:{n:6};let r=only?{P:S.plan,s:0,s0:0,to:spanEnd()}:await tuneSpan(op);if(!r||SH?.t==="wish"||JSON.stringify(S.plan)!==j)return;if(r.s<r.s0+4)r.P=S.plan;
+  // 이어서 장본 뒤 한 주: 그때까지 남아 기한이 오는 재료를 먼저 쓰고, 새로 살 것은 적은 쪽으로 고른다. 앞 구간은 그대로 둔다
+  {const w=await wideRun(r.P,op);if(JSON.stringify(S.plan)!==j||SH?.t==="wish")return;if(w)r=w}if(r.P===S.plan)return;
   // 누르거나 넘기는 중이면 손을 뗀 뒤에 바꾼다
   while(Date.now()-touchT<1800)await new Promise(z=>setTimeout(z,400));if(JSON.stringify(S.plan)!==j||SH)return;
   const f=keepAll(),back=()=>{f();S.plan.quiet=today();saveS()},n=spanDiff(S.plan,r.P,r.to).filter(x=>x.a!==x.b).length;if(!n)return;
-  const g1={},u=[];for(const x of spanScore(r.P,r.to).X)g1[x.i.id]=x.g;for(const x of spanScore(S.plan,r.to).X)if(!x.i.nx&&diff(x.exp,today())<=6&&(x.g-(g1[x.i.id]??0))/x.g0>.3)u.push([x.exp,shortN(idOf(x.i))]);u.sort();u.splice(3);for(let i=0;i<u.length;i++)u[i]=u[i][1];S.plan=r.P;ensurePlan();saveS();render();
+  const g1={},u=[];for(const x of spanScore(r.P,r.to).X)g1[x.i.id]=x.g;for(const x of spanScore(S.plan,r.to).X)if(!x.i.nx&&x.exp<=r.to&&(x.g-(g1[x.i.id]??0))/x.g0>.3)u.push([x.exp,shortN(idOf(x.i))]);u.sort();u.splice(3);for(let i=0;i<u.length;i++)u[i]=u[i][1];S.plan=r.P;ensurePlan();saveS();render();
   soft(u.length?`기한 안에 ${jo(u.join(", "),"을","를")} 쓰도록 끼니 ${n}번을 바꿨습니다.`:`집에 있는 재료에 맞게 끼니 ${n}번을 바꿨습니다.`,back);
 }
 // 다 짠 식단에서 상하기 전에 못 쓰는 재료를 하나씩 보고, 그 재료를 쓰는 요리로 한 접시씩 바꿔 본다. 전체가 나아질 때만 바꾼다
@@ -310,7 +322,7 @@ const WISHACT={
   wishadd(e){const id=e.dataset.n,it=fresh1(made0(id,{place:1}));addItem(it);setSave();return wishRun(SH)},
   wishrm(e){const w=S.plan?.wish;if(!w)return;w.c=w.c.filter((x,i)=>i!==+e.dataset.i);w.txt="";if(!w.c.length)delete S.plan.wish;setSave();render();if(SH)drawSheet();tuneSoon();toast("지웠습니다. 식단을 다시 맞춥니다.")},
   wishoff(){delete S.plan.wish;setSave();drawSheet();toast("부탁을 지웠습니다.")},
-  wishok(){const o=SH,sg=p=>JSON.stringify([p.cooked,p.ate]);if(sg(S.plan)!==sg(o.r.base)){toast("그 사이 식단에 표시한 것이 있어 다시 짭니다.");return wishRun(o)}const back=keepAll(),n=spanDiff(o.r.base,o.r.P,o.r.to).filter(x=>x.a!==x.b).length;S.plan=o.r.P;{const w=S.plan.wish,c=w?.c.filter(x=>x.v!=="meal");if(w&&!c.length)delete S.plan.wish;else if(w&&c.length<w.c.length){w.c=c;w.txt=""}}wishTidy();S.seed++;ensurePlan();closeSheet();setSave();toast(`끼니 ${n}번을 바꿨습니다.${o.r.short.length?" 모자란 재료는 장보기에 넣었습니다.":""}`,back)},
+  wishok(){const o=SH,sg=p=>JSON.stringify([p.cooked,p.ate]);if(sg(S.plan)!==sg(o.r.base)){toast("그 사이 식단에 표시한 것이 있어 다시 짭니다.");return wishRun(o)}const back=keepAll(),n=spanDiff(o.r.base,o.r.P,o.r.to).filter(x=>x.a!==x.b).length;S.plan=o.r.P;{const w=S.plan.wish,c=w?.c.filter(x=>x.v!=="meal");if(w&&!c.length)delete S.plan.wish;else if(w&&c.length<w.c.length){w.c=c;w.txt=""}}wishTidy();S.seed++;ensurePlan();closeSheet();setSave();toast(`끼니 ${n}번을 바꿨습니다.${o.r.short.length?" 모자란 재료는 장보기에 넣었습니다.":""}`,back);if(o.r.to<=spanEnd())tuneSoon(3,2500)},
   async wishai(){const o=SH;o.busy=1;drawSheet();try{AI.count();const v=await AI.json(`식단 앱의 부탁 글을 정리하세요. 오늘은 ${today()}(${W[dow(today())]})입니다.
 글: """${o.txt.replace(/"/g,"'")}"""
 형식: {"c":[{"k":"use|no|want|tag","v":"값","d":["YYYY-MM-DD"],"m":"b|l|d|"}]}

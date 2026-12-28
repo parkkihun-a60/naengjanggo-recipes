@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=89,APPN="1.88";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=90,APPN="1.89";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -619,7 +619,7 @@ function renderShop(){
   $("shoph").textContent=sh.length||T[0]?.rng?"장보기":"앞으로 일주일 살 재료";
   $("shopset").innerHTML=`<details data-shopd="1" ${openShop?"open":""}><summary>장보는 날: <b>${sh.length?[...sh].sort((a,b)=>(a||7)-(b||7)).map(n=>W[n]).join("·")+"요일":"그때그때"}</b> · 바꾸기</summary><div class="col" style="margin-top:8px">${shopDays()}<p class="note">${sh.length?"그날 한 번에 사는 것으로 식단을 짭니다. 금방 상하는 재료는 장본 뒤 며칠 안에 쓰고, 뒤쪽 날에는 오래가는 재료나 얼려 둔 고기를 씁니다. 요일을 바꾸면 식단도 다시 짭니다. 식단은 두고 주문만 나누려면 아래에서 고르세요.":"요리하는 날마다 필요한 것을 삽니다."}</p></div></details><div class="opt"><b>어디서 사나요</b><div class="chips">${Object.keys(STORE).map(k=>chip(stK()===k,"store",`data-v="${k}"`,STORE[k][0])).join("")}</div>${SHOP[stK()]?"":`<p class="note">쿠팡은 재료마다 검색 화면을 열어 드립니다. 쿠팡이 정책으로 자동 접속을 막고 있어 한꺼번에 담기는 쓱과 컬리만 됩니다.</p>`}</div>`;$("orders").innerHTML=orderCards();
   $("shoprng").innerHTML=rangeBox();
-  $("buy").innerHTML=seaAskBox(T)+T.map(t=>{const s=t.s,L=s.buy;
+  $("buy").innerHTML=seaAskBox(T)+duFirst()+T.map(t=>{const s=t.s,L=s.buy;
     const nth=t.of>1?`${t.no}차 주문: `:"",head=t.of>1&&!t.gap?`<h3>${nth}${t.day===today()?"오늘":W[dow(t.day)]+"요일("+md(t.day)+")"} 받을 것</h3>`:t.rng?`<h3>${md(t.from)}(${W[dow(t.from)]})부터 ${diff(t.to,t.from)+1}일 동안 먹을 것</h3>${t.from>today()?`<p class="note">그 전에 먹을 것은 빠져 있습니다.</p>`:""}`:t.each?"":t.gap&&isCut(S.set,t.from)?`<h3>오늘 나눠 받을 것</h3>`:t.gap?`<h3>${t.to===t.from?"오늘":"오늘부터 "+W[dow(t.to)]+"요일까지"} 모자란 것</h3>`:t.cut?`<h3>${W[dow(t.day)]}요일(${md(t.day)}) 받을 것</h3>`:`<h3>${t.day===today()?"오늘":W[dow(t.day)]+"요일("+md(t.day)+")에"} 한 번에 살 것</h3>`;
     const sum=s.sum?`<p class="note">${L.length}가지, 모두 약 <b>${won(s.sum)}</b>${t.each?"":` · ${md(t.from)}~${md(t.to)} 먹을 것${(o=>o.length?`, ${o.map(d=>`${md(d)}(${W[dow(d)]})`).join("·")} 쉼`:"")((S.set.off||[]).filter(d=>d>=t.from&&d<=t.to))}`}${s.unk?`. 값을 모르는 재료 ${s.unk}가지는 빠짐`:""}</p>`:"";
     const by=SORT[S.set.shopSort],G=by?.[1]?[...new Set(L.map(by[2]))].map(g=>[g,L.filter(e=>by[2](e)===g)]):t.each?[...new Set(L.map(e=>e.first))].sort().map(d=>[`${dn(d)} (${md(d)}) 요리 전까지`,L.filter(e=>e.first===d)]):o.map(c=>[c,L.filter(e=>e.cat===c)]).filter(x=>x[1].length);
