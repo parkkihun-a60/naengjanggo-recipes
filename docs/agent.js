@@ -90,7 +90,7 @@ async function agentExec(o,ops,c=[],say=""){
     for(const x of c)if(x.d?.length&&(x.m||x.k==="off"||x.k==="chg"))for(const d of x.d)for(const m of x.m||"bld")pinSet(d+m,false);
     ensurePlan();SH=o;
     if(c.length||mv){
-      if(/당분간|요즘|계속|이번 ?주/.test(o.txt||""))for(const x of c)x.hold=1;c=c.map(x=>({...x,at:today()}));wishTidy();const od=(wishOn()?.c||[]).filter(x=>x.v!=="meal"&&!c.some(y=>y.v===x.v||x.k==="tag"&&y.k==="tag"&&!x.d?.length&&!y.d?.length)),to=[spanEnd(),...c.flatMap(x=>x.d||[])].sort().at(-1),W0=c.length?{txt:od.length?"":o.txt,to,c:[...od,...c]}:undefined,r=await tuneSpan({to,n:c.length?8:re?5:2,touch:c.length||re?0:1,wish:W0,seed:S.seed,ms:3500,say:(a,b)=>{const e=$("wish-n");if(e)e.textContent=`${a}/${b}벌`}});
+      if(/당분간|요즘|계속|이번 ?주/.test(o.txt||""))for(const x of c)x.hold=1;c=c.map(x=>({...x,at:today()}));wishTidy();const od=(wishOn()?.c||[]).filter(x=>x.v!=="meal"&&!c.some(y=>wBeat(y,x))),to=[spanEnd(),...c.flatMap(x=>x.d||[])].sort().at(-1),W0=c.length?{txt:od.length?"":o.txt,to,c:[...od,...c]}:undefined,r=await tuneSpan({to,n:c.length?8:re?5:2,touch:c.length||re?0:1,wish:W0,seed:S.seed,ms:3500,say:(a,b)=>{const e=$("wish-n");if(e)e.textContent=`${a}/${b}벌`}});
       if(r&&(c.length||r.s>r.s0+1.5)){S.plan=r.P;const w=S.plan.wish,k=w?.c?.filter(x=>x.v!=="meal"&&!agHate.includes(x.v));if(w&&k&&!k.length)delete S.plan.wish;else if(w&&k&&k.length<w.c.length){w.c=k;w.txt=""}wishTidy();S.seed++;ensurePlan()}
       if(re||c.length)spread();S.plan.tsig=fsig();
     }

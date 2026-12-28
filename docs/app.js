@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=91,APPN="1.90";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=92,APPN="1.91";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다

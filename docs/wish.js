@@ -1,6 +1,12 @@
 // 글로 부탁하기와, 다음 장보기 전까지 식단을 통째로 맞추기
 // S.plan.wish={txt,to,c:[{k:"use"|"no"|"want"|"tag",v,l:보이는 말,d:[날짜],m:"b"|"l"|"d"|""}]}. to가 지나면 저절로 사라진다
-const WTAG={quick:["간단하게",r=>trait(r).hand<=12&&trait(r).all<=25?6:trait(r).hand<=18?2:-6],light:["가볍게",r=>{const k=(dishNut(r)?.[0]||300)+(r.rc?310:0);return k<430?4:k>650?-5:0}],mild:["안 맵게",r=>{const h=heatOf(r);return h>2?-12:h?-3:1}],hot:["매콤하게",r=>{const h=hotLv(r);return h>4?8:h>2?4:0}],soup:["국물 있게",r=>trait(r).k==="국물"?7:0],noodle:["면 요리",r=>/국수|면$|우동|파스타|스파게티|소바|야끼|쫄면|냉면|수제비|칼국수|라면/.test(r.n)?9:0],fish:["생선·해산물",r=>r.p==="fish"?8:0],meat:["고기 요리",r=>r.p==="meat"?6:0],veg:["채소 많이",r=>(dishNut(r)?.[4]||0)>=110?6:(dishNut(r)?.[4]||0)<40?-3:0],salt:["싱겁게",r=>HP(r).na>800?-5:HP(r).na<450?3:0],nice:["특별하게",r=>r.ro?.includes("P")?8:0],clear:["냉장고 비우기",()=>0]};
+const WTAG={quick:["간단하게",r=>trait(r).hand<=12&&trait(r).all<=25?6:trait(r).hand<=18?2:-6],light:["가볍게",r=>{const k=(dishNut(r)?.[0]||300)+(r.rc?310:0);return k<430?4:k>650?-5:0}],mild:["안 맵게",r=>{const h=heatOf(r);return h>2?-12:h?-3:1}],hot:["매콤하게",r=>{const h=hotLv(r);return h>4?8:h>2?4:0}],soup:["국물 있게",r=>trait(r).k==="국물"?7:0],noodle:["면 요리",r=>/국수|면$|우동|파스타|스파게티|소바|야끼|쫄면|냉면|수제비|칼국수|라면/.test(r.n)?9:0],fish:["생선·해산물",r=>r.p==="fish"?8:0],meat:["고기 요리",r=>r.p==="meat"?6:0],veg:["채소 많이",r=>(dishNut(r)?.[4]||0)>=110?6:(dishNut(r)?.[4]||0)<40?-3:0],salt:["싱겁게",r=>HP(r).na>800?-5:HP(r).na<450?3:0],nice:["특별하게",r=>r.ro?.includes("P")?8:0],clear:["냉장고 비우기",()=>0],made:["만들어 둔 음식 먼저",r=>porOf(r.n)>0?10:0]};
+// 지시는 쌓인다. 새 말과 부딪히는 옛말만 물러난다(같은 것을 다시 말함, 쓰자/빼자, 맵게/안 맵게)
+const WOPP={mild:"hot",hot:"mild",quick:"nice",nice:"quick",light:"nice"},wOver=(a,b)=>(!a.d?.length||!b.d?.length||a.d.some(d=>b.d.includes(d)))&&(!a.m||!b.m||a.m===b.m),wWide=(a,b)=>(!a.d?.length||!!b.d?.length&&b.d.every(d=>a.d.includes(d)))&&(!a.m||a.m===b.m);
+const wBeat=(n,o)=>n.v!=="meal"&&(n.v===o.v&&(wWide(n,o)||(n.k==="no")!==(o.k==="no")&&wOver(n,o)&&wWide(n,o))||n.k==="tag"&&o.k==="tag"&&WOPP[n.v]===o.v&&wWide(n,o));
+const wStack=(old,add)=>[...old.filter(o=>!add.some(n=>wBeat(n,o))),...add].slice(-16);
+// 늘 따르는 말보다 그날만 두고 한 말이 먼저다
+const wOff=(x,L,d,m)=>!x.d?.length&&!x.m&&L.some(y=>y!==x&&(y.d?.length||y.m)&&wIn(y,d,m)&&(y.v===x.v&&(y.k==="no")!==(x.k==="no")||y.k==="tag"&&WOPP[y.v]===x.v));
 const wishOn=()=>{const w=S.plan?.wish;return w&&w.to>=today()?w:null};
 const wAge=x=>x.at?Math.max(0,diff(today(),x.at)):0;
 // 날짜를 콕 집었거나 "당분간"이라고 했으면 그대로, 아니면 말한 날에서 멀어질수록 약하게 따른다
@@ -11,15 +17,15 @@ function wishTidy(P=S.plan){
   const w=P?.wish;if(!w?.c)return;const now=today();
   w.c=w.c.filter(x=>{if(!x.at)x.at=now;if(x.v==="meal")return !!x.d?.some(d=>d>=now);if(x.d?.length&&x.d.every(d=>d<now))return false;
     if(x.k==="want"){const k=wDone(x,P);if(k){const e=P.meals[k].d.find(e=>isDish(e)&&recOf(e.r)&&wHit(x,recOf(e.r)));if(e)(P.own=P.own||{})[k+"|"+e.r]=1;return false}return x.hold||wAge(x)<=5}
-    if(x.k==="use")return F.some(i=>isIt(i,x.v))&&(x.hold||wAge(x)<=4);if(x.d?.length||x.hold)return true;return x.k==="tag"?wAge(x)<=3:wAge(x)<=5});
+    if(x.v==="made")return F.some(i=>i.kind==="dish"&&i.exp>=now);if(x.k==="use")return F.some(i=>isIt(i,x.v))&&(x.hold||wAge(x)<=4);if(x.d?.length||x.hold)return true;return x.k==="tag"?wAge(x)<=3:wAge(x)<=5});
   if(!w.c.length)delete P.wish;
 }
 const wIn=(x,d,m)=>(!x.d?.length||x.d.includes(d))&&(!x.m||!m||x.m===m);
 const wHit=(x,r)=>x.v[0]==="!"?WTAG[x.v.slice(1)][1](r)>0:r.n.includes(x.v)||(r.ing||[]).some(([n])=>n===bn(x.v)||grpOf(n)===x.v)&&(!kn(x.v)||(kindsOf(r,bn(x.v))||[]).includes(kn(x.v)));
-const wishNo=(r,d,m)=>{const w=wishOn();return !!w&&d<=w.to&&w.c.some(x=>wIn(x,d,m)&&(x.k==="no"?wFade(x,d)===1&&wHit(x,r):x.k==="chg"&&!!x.not?.includes(r.n)))};
+const wishNo=(r,d,m)=>{const w=wishOn();return !!w&&d<=w.to&&w.c.some(x=>wIn(x,d,m)&&!wOff(x,w.c,d,m)&&(x.k==="no"?wFade(x,d)===1&&wHit(x,r):x.k==="chg"&&!!x.not?.includes(r.n)))};
 // cnt: 한 벌을 매길 때 같은 부탁을 몇 번 들어줬는지. 두 번째부터는 조금만 쳐 준다
 function wishPt(r,d,m,cnt){
-  const w=wishOn();if(!w||d>w.to)return 0;let s=0;for(const x of w.c){if(!wIn(x,d,m))continue;const f=wFade(x,d);if(!f)continue;
+  const w=wishOn();if(!w||d>w.to)return 0;let s=0;for(const x of w.c){if(!wIn(x,d,m)||wOff(x,w.c,d,m))continue;const f=wFade(x,d);if(!f)continue;
     if(x.k==="tag"){s+=WTAG[x.v][1](r)*f;continue}if(!wHit(x,r))continue;if(x.k==="no"){s-=f===1?60:9;continue}
     const n=cnt?cnt.get(x)||0:x.k==="want"&&wDone(x,S.plan)?1:0,h=[1,.3,.1][n]||0;cnt?.set(x,n+1);s+=(x.k==="use"?16-Math.min(6,diff(d,today())*1.5):r.n===x.v?30:16)*f*h}
   return s;
@@ -102,6 +108,8 @@ const wishUse=i=>!!wishOn()?.c.some(x=>x.k==="use"&&isIt(i,x.v));
 const iceTo=i=>{const z=i.exp>=today()&&!i.thaw&&FRZ[i.n]&&typeOf(S.set,i)!=="냉동"&&/^(고기|해산물|곡류·면)$/.test(ING[i.n]?.[0])&&ingLife(idOf(i),S.set).z;return z?addDays(i.from||today(),z):i.exp};
 const wonG=n=>PRICE[n]?priceOf(n)[0]/priceOf(n)[1]:8;
 // 한 벌의 점수와 내용: 모자란 재료, 못 쓰고 남는 급한 재료, 겹침, 시간, 영양, 부탁
+// 만들어 둔 음식을 기한 안에 얼마나 먹게 짰나(0~가짓수)
+function madeHit(P,to){const now=today(),A={};for(const i of F)if(i.kind==="dish"&&i.exp>=now&&!isFrz(i)&&mealLike(i.n))A[i.n]=(A[i.n]||0)+i.por;const U={};for(const k in P.meals)if(DAY(k)>=now&&DAY(k)<=to&&!P.ate[k])for(const e of P.meals[k].d)if(e.st==="stock"&&A[e.r])U[e.r]=(U[e.r]||0)+weight(S.set,P,k)*mul(P.meals[k],e);return Object.keys(U).reduce((s,n)=>s+Math.min(1,U[n]/A[n]),0)}
 function spanScore0(P,to){
   const now=today(),X=FSA().filter(i=>i.kind!=="dish"&&!isX(i)&&(i.from||now)<=to).map(i=>({n:i.n,i,g:i.g===undefined?perOf(i.n)||200:i.g,g0:i.g===undefined?perOf(i.n)||200:i.g,exp:i.exp,far:wishUse(i)?i.exp:iceTo(i),from:i.from||""})),shop=buyFrom(),B=Object.values(batches(P,S.set)).filter(b=>b.c>=now&&b.c<=to&&!P.cooked[b.key]).sort((a,b)=>a.c<b.c?-1:1),short=[],by={},used={},past=new Set();let s=0,buy=new Set();
   // 오늘 이미 지난 끼니에 만든 것은 이제 바꿀 수 없으니, 모자라다고 세지 않는다
@@ -119,7 +127,7 @@ function spanScore0(P,to){
   if(w)for(const c of w.c)if(c.k==="use"){const L=X.filter(x=>isIt(x.i,c.v)),g0=L.reduce((a,x)=>a+x.g0,0),g=L.reduce((a,x)=>a+x.g,0);if(g0)s-=55*Math.max(0,g/g0-.1);by[c.v]={g0,g,id:L[0]&&idOf(L[0].i)}}
   if(w)for(const c of w.c)if(c.k==="want"&&!B.some(b=>recOf(b.r)&&wHit(c,recOf(b.r))))s-=40;
   for(const n in N)if(N[n]>2)s-=(N[n]-2)*3;
-  s+=wp*.6-(shop<=to&&to>spanEnd()?[...buy].reduce((a,n)=>a+Math.max(.3,Math.min(3,(PRICE[n]?priceOf(n)[0]:3000)/3000)),0)*3:buy.size*.35);return {s,short,left,by,buy:buy.size,X};
+  if(w?.c.some(x=>x.v==="made"))s+=madeHit(P,to)*10;s+=wp*.6-(shop<=to&&to>spanEnd()?[...buy].reduce((a,n)=>a+Math.max(.3,Math.min(3,(PRICE[n]?priceOf(n)[0]:3000)/3000)),0)*3:buy.size*.35);return {s,short,left,by,buy:buy.size,X};
 }
 const nearMine=()=>[...F.filter(i=>i.kind!=="dish"&&i.buy>=addDays(today(),-3)),...S.orders.flatMap(x=>x.items)].map(i=>i.n.includes("#")?i.n:i.n+(i.kd?"#"+i.kd:""));
 // 다음 장보기 전까지는 집에 있는 재료로 되게 맞추고, 모자란 양을 적어 둔다
@@ -286,16 +294,17 @@ const WISHSHEET={wish(){
   let h=`<div class="row"><h2 class="grow">말로 시키기</h2><button data-act="close">닫기</button></div>`;
   if(o.think)return h+`<div class="card"><b>말뜻을 읽는 중</b><p class="note">${esc(o.txt)}</p></div>`;
   if(o.busy)return h+`<div class="card"><b>메뉴를 짜 보는 중 <span id="wish-n">${o.at?`${o.at[0]}/${o.at[1]}벌`:""}</span></b><p class="note">여러 벌을 짜 보고 집에 있는 재료를 가장 알뜰하게 쓰는 것을 고릅니다.</p></div>`;
-  h+=`<textarea class="field" id="wish-t" rows="2" maxlength="200" placeholder="예: 우유 다 먹었고 두부 두 모 샀어. 내일 저녁은 간단하게" aria-label="부탁이나 물음">${esc(o.txt||"")}</textarea>${o.r||o.act||o.ans?.length?"":`<div class="chips">${wishEx().map(t=>chip(false,"wishex",`data-v="${esc(t)}"`,esc(t))).join("")}</div>`}<button class="${o.r?"":"primary"}" data-act="wishgo">${o.r?"글을 고쳐 다시 하기":"보내기"}</button>${o.r||o.act||o.ans?.length?"":'<button data-act="tuneall">부탁 없이 있는 재료로 맞추기</button>'}`;
+  h+=`<textarea class="field" id="wish-t" rows="2" maxlength="200" placeholder="예: 우유 다 먹었고 두부 두 모 샀어. 내일 저녁은 간단하게" aria-label="부탁이나 물음">${esc(o.txt||"")}</textarea>${o.r||o.act||o.ans?.length?"":`<div class="chips">${wishEx().map(t=>chip(false,"wishex",`data-v="${esc(t)}"`,esc(t))).join("")}</div>`}<button class="${o.r?"":"primary"}" data-act="wishgo">${o.r?"글을 고쳐 다시 하기":"보내기"}</button>${o.r||o.act||o.ans?.length?"":'<button data-act="tuneall">있는 재료로 다시 맞추기</button>'}`;
   if(o.act)h+=agBox(o);if(o.err)h+=`<p class="note warnline">Claude에게 묻지 못했습니다. ${esc(o.err)}</p>`;
   if(o.ans?.length)h+=ansBox(o.ans);
   if(o.lost?.length)h+=`<div class="tips"><span><b>이 말은 못 알아들었습니다</b> ${o.lost.map(esc).join(" / ")}</span><span class="note">재료 이름이나 요리 이름, "간단하게", "국물 있게"처럼 적어 주세요.</span>${AI.on()?'<button class="mini" data-act="wishai">Claude에게 읽히기</button>':""}</div>`;
   const need=o.c?.findIndex(x=>x.v==="meal"&&(!x.m&&x.k!=="off"||!x.d.length));
   if(!o.r&&need>=0){const x=o.c[need],D=x.d.length?x.d:[now,addDays(now,1),addDays(now,2)];return h+`<div class="card"><h3>어느 끼니에 ${x.k==="chg"?"바꿀까요":"추가할까요"}?</h3>${D.map(d=>`<div class="row"><span class="grow">${dn(d)}</span><div class="chips">${[...(x.m||"bld")].filter(m=>!lateMeal(d+m)).map(m=>chip(false,"wishmeal",`data-i="${need}" data-d="${d}" data-m="${m}"`,MEALS[m])).join("")}</div></div>`).join("")}</div>`}
   if(o.late)h+=`<div class="card"><b>${kNm(o.late)}은 이미 지난 끼니입니다</b><p class="note">드신 것이 있으면 적어 주세요. 쓴 재료도 줄여 드립니다.</p><button data-act="real" data-k="${o.late}">먹은 것 적기</button></div>`;
-  if(!o.r)return h+(o.act||o.c?.length||o.ans?.length?"":`<p class="note">${wishOn()?`지금 부탁: ${wishOn().c.map(wLab).map(esc).join(", ")} <button class="mini" data-act="wishoff">지우기</button><br>`:""}${dn(spanEnd())}(${md(spanEnd())})까지의 식단을 맞춥니다. 바뀔 메뉴를 먼저 보여 드리고, 누르셔야 바뀝니다.</p>`);
+  if(!o.r)return h+(o.act||o.c?.length||o.ans?.length?"":`<p class="note">${wishOn()?`지금 따르는 말: ${wishOn().c.map(wLab).map(esc).join(", ")}. 새로 말해도 지워지지 않고 함께 따릅니다. <button class="mini" data-act="wishoff">모두 지우기</button><br>`:""}${dn(spanEnd())}(${md(spanEnd())})까지의 식단을 맞춥니다. 바뀔 메뉴를 먼저 보여 드리고, 누르셔야 바뀝니다.</p>`);
   const D=spanDiff(o.r.base,o.r.P,o.r.to),ch=D.filter(x=>x.a!==x.b),same=D.length-ch.length,U=o.c.filter(x=>x.k==="use");
-  h+=`<h3>이렇게 알아들었습니다</h3><div class="chips">${o.c.map((x,i)=>chip(true,"wishdel",`data-i="${i}"`,esc(wLab(x))+" ×")).join("")||'<span class="note">부탁 없이 있는 재료에 맞췄습니다.</span>'}</div>`;
+  h+=`<h3>이렇게 알아들었습니다</h3><div class="chips">${o.c.map((x,i)=>chip(true,"wishdel",`data-i="${i}"`,esc(wLab(x))+" ×")).join("")||'<span class="note">있는 재료에 맞췄습니다.</span>'}</div>`;
+  {const Z=(o.old||[]).map((x,i)=>[x,i]).filter(([x])=>!o.c.some(n=>wBeat(n,x)));if(Z.length)h+=`<div class="opt"><b>전에 한 말도 함께 따릅니다</b><div class="chips">${Z.map(([x,i])=>chip(true,"wishold",`data-i="${i}"`,esc(wLab(x))+" ×")).join("")}</div></div>`}
   for(const x of U){const u=o.r.by[x.v];h+=u?`<div class="tips"><span><b>${esc(x.l)}</b> ${exTxt(bn(x.v)+(kn(x.v)?"#"+kn(x.v):""),u.g0)}${u.g/u.g0<.12?" 모두 씁니다.":u.g/u.g0>.9?(useRecs(x).some(y=>!y.miss.length)?": 맞는 자리를 못 찾았습니다. 아래에서 요리를 골라 주세요.":": 지금 있는 재료만으로 되는 요리가 없습니다. 아래에서 무엇이 더 있으면 되는지 보세요."):` 가운데 ${exTxt(x.v,u.g0-u.g)} 쓰고 ${exTxt(x.v,u.g)} 남습니다.`}</span></div>`:`<div class="tips"><span><b>${esc(x.l)}</b>은(는) 냉장고에 적혀 있지 않습니다. <button class="mini" data-act="wishadd" data-n="${esc(x.v)}">집에 있어요</button></span></div>`}
   const on=new Set(Object.keys(o.r.P.meals).filter(k=>DAY(k)>=now&&DAY(k)<=o.r.to).flatMap(k=>o.r.P.meals[k].d.map(e=>e.r)));
   for(const x of [...U,...o.c.filter(x=>x.k==="want"&&!recOf(x.v))]){const L=useRecs(x,on),A0=L.filter(y=>!y.miss.length).slice(0,4),B=L.filter(y=>y.miss.length&&y.miss.length<=3).slice(0,5);Z=useOut(x,on);if(!A0.length&&!B.length&&!Z.length)continue;
@@ -308,15 +317,16 @@ const WISHSHEET={wish(){
 }};
 async function wishRun(o,add={}){
   Object.assign(o,add,{busy:1,at:null});SH=o;drawSheet();await new Promise(z=>setTimeout(z,30));
-  o.to=[o.to||spanEnd(),...o.c.flatMap(x=>x.d||[])].sort().at(-1);const wish=o.c.length?{txt:o.txt,to:o.to,c:o.c.map(x=>x.at?x:{...x,at:today()})}:S.plan.wish?null:undefined,r=await tuneSpan({to:o.to||spanEnd(),lock:o.lock,n:o.c.length?10:12,seed:S.seed+(o.turn||0)*53,wish,say:(a,b)=>{if(SH!==o){TUNE++;return}o.at=[a,b];const e=$("wish-n");if(e)e.textContent=`${a}/${b}벌`}});
+  o.to=[o.to||spanEnd(),...o.c.flatMap(x=>x.d||[])].sort().at(-1);if(o.old===undefined)o.old=(wishOn()?.c||[]).filter(x=>x.v!=="meal");const wC=wStack(o.old,o.c.map(x=>x.at?x:{...x,at:today()})),wSame=!o.c.length&&!o.cut,wish=wSame?undefined:wC.length?{txt:o.old.length?"":o.txt,to:[o.to,wishOn()?.to||""].sort().at(-1),c:wC}:S.plan.wish?null:undefined,r=await tuneSpan({to:o.to||spanEnd(),lock:o.lock,n:o.c.length?10:12,seed:S.seed+(o.turn||0)*53,wish,say:(a,b)=>{if(SH!==o){TUNE++;return}o.at=[a,b];const e=$("wish-n");if(e)e.textContent=`${a}/${b}벌`}});
   if(SH!==o)return;o.busy=0;if(r)o.r=r;else toast("식단을 짜지 못했습니다. 다시 눌러 주세요.");drawSheet();$("sheet").scrollTop=0;
 }
 const WISHACT={
   wish(e){openSheet({t:"wish",txt:e.dataset.v||"",c:[],lock:[]});if(!e.dataset.v)$("wish-t")?.focus({preventScroll:true})},
   wishex(e){const t=$("wish-t"),v=e.dataset.v;SH.txt=t.value.trim()?t.value.trim().replace(/[.,]?$/,", ")+v:v;t.value=SH.txt},
-  async wishgo(){const o=SH;if(!o||o.busy)return;const t=$("wish-t").value.trim();o.txt=t;if(!t)return toast("부탁할 말을 적거나 아래 예를 눌러 주세요.");if(await agentGo(o,t))return;if(SH!==o)return;const sp=askSplit(t),p=sp.R?wishParse(sp.R):{c:[],lost:[]};o.ans=null;if(sp.Q.length)askRun(o,sp.Q);o.c=p.c;o.lost=p.lost;o.lock=[];o.turn=0;o.late="";o.to="";for(const x of o.c)if(x.v==="meal"&&x.m&&x.d.length&&x.d.every(d=>lateMeal(d+x.m)||d<today()))o.late=x.d[0]+x.m;if(o.late)o.c=o.c.filter(x=>!(x.v==="meal"&&x.d[0]+x.m===o.late));for(const x of o.c)if(x.k==="chg")x.not=x.d.flatMap(d=>[...(x.m||"bld")].flatMap(m=>(S.plan.meals[d+m]?.d||[]).filter(isDish).map(e=>e.r)));if(!p.c.length&&p.lost.length&&!o.ans&&canAI()){o.lost=[];askRun(o,[t])}if(!o.c.length||o.c.some(x=>x.v==="meal"&&(!x.m&&x.k!=="off"||!x.d.length))){o.r=null;document.activeElement?.blur?.();drawSheet();$("sheet").scrollTop=0;return}document.activeElement?.blur?.();return wishRun(o)},
+  async wishgo(){const o=SH;if(!o||o.busy)return;const t=$("wish-t").value.trim();o.txt=t;o.old=undefined;o.cut=0;if(!t)return toast("부탁할 말을 적거나 아래 예를 눌러 주세요.");if(await agentGo(o,t))return;if(SH!==o)return;const sp=askSplit(t),p=sp.R?wishParse(sp.R):{c:[],lost:[]};o.ans=null;if(sp.Q.length)askRun(o,sp.Q);o.c=p.c;o.lost=p.lost;o.lock=[];o.turn=0;o.late="";o.to="";for(const x of o.c)if(x.v==="meal"&&x.m&&x.d.length&&x.d.every(d=>lateMeal(d+x.m)||d<today()))o.late=x.d[0]+x.m;if(o.late)o.c=o.c.filter(x=>!(x.v==="meal"&&x.d[0]+x.m===o.late));for(const x of o.c)if(x.k==="chg")x.not=x.d.flatMap(d=>[...(x.m||"bld")].flatMap(m=>(S.plan.meals[d+m]?.d||[]).filter(isDish).map(e=>e.r)));if(!p.c.length&&p.lost.length&&!o.ans&&canAI()){o.lost=[];askRun(o,[t])}if(!o.c.length||o.c.some(x=>x.v==="meal"&&(!x.m&&x.k!=="off"||!x.d.length))){o.r=null;document.activeElement?.blur?.();drawSheet();$("sheet").scrollTop=0;return}document.activeElement?.blur?.();return wishRun(o)},
   tuneall(){let o=SH;if(o?.t!=="wish"){o={t:"wish",txt:"",lock:[]};openSheet({...o,c:[],busy:1});o=SH}o.c=[];o.lost=[];o.lock=[];o.turn=0;return wishRun(o)},
   wishmeal(e){const o=SH,{i,d,m}=e.dataset,x=o.c[+i];x.d=[d];x.m=m;if(x.k==="chg")x.not=(S.plan.meals[d+m]?.d||[]).filter(isDish).map(y=>y.r);return wishRun(o)},
+  wishold(e){const o=SH;o.old=o.old.filter((x,i)=>i!==+e.dataset.i);o.cut=1;return wishRun(o)},
   wishdel(e){const o=SH;o.c=o.c.filter((x,i)=>i!==+e.dataset.i);return wishRun(o)},wishnext(){const o=SH;o.turn=(o.turn||0)+1;return wishRun(o)},
   wishlock(e){const o=SH;o.lock=[...(o.lock||[]),e.dataset.k];return wishRun(o)},
   wishpick(e){const o=SH,n=e.dataset.n;if(!o.c.some(x=>x.v===n))o.c=[...o.c,{k:"want",v:n,l:n,ex:1,d:[],m:""}];return wishRun(o)},
@@ -332,7 +342,7 @@ use=먼저 쓸 재료, no=뺄 재료나 요리, want=먹고 싶은 재료나 요
       if(SH!==o)return;o.busy=0;if(!C.length){toast("Claude도 식단에 쓸 말을 찾지 못했습니다.");return drawSheet()}o.c=C;o.lost=[];return wishRun(o)}catch(e){if(SH===o){o.busy=0;drawSheet()}toast(aiErr(e))}}
 };
 // 식단 화면 위의 부탁 칸
-function wishBar(){const w=wishOn(),L=(w?.c||[]).map((x,i)=>[x,i]).filter(([x])=>x.v!=="meal");return (L.length?`<div class="card wishon"><b>참고하고 있는 말</b><div class="chips">${L.map(([x,i])=>`<button class="chip" data-act="wishrm" data-i="${i}" aria-label="${esc(wLab(x))} 지우기">${esc(wLab(x))} ✕</button>`).join("")}</div><small class="note">${L.every(([x])=>x.hold||x.d?.length)?`${md(w.to)}까지 따릅니다.`:"하루 이틀은 잘 따르고, 날이 지나면 저절로 약해집니다."}</small></div>`:"")+`<button class="wishb" data-act="wish"><b>말로 시키기</b><span>예: 우유 다 먹었어</span></button>`}
+function wishBar(){const w=wishOn(),L=(w?.c||[]).map((x,i)=>[x,i]).filter(([x])=>x.v!=="meal");return (L.length?`<div class="card wishon"><b>참고하고 있는 말</b><div class="chips">${L.map(([x,i])=>`<button class="chip" data-act="wishrm" data-i="${i}" aria-label="${esc(wLab(x))} 지우기">${esc(wLab(x))} ✕</button>`).join("")}</div><small class="note">${L.every(([x])=>x.v==="made")?"만들어 둔 음식이 다 떨어질 때까지 따릅니다.":(L.every(([x])=>x.hold||x.d?.length)?`${md(w.to)}까지 따릅니다.`:"하루 이틀은 잘 따르고, 날이 지나면 저절로 약해집니다.")+(L.length>1?" 여러 개를 함께 따릅니다.":"")}</small></div>`:"")+`<button class="wishb" data-act="wish"><b>말로 시키기</b><span>예: 우유 다 먹었어</span></button>`}
 // ───── 고기 부위 고르기 ─────
 const MEATN=/^(소고기|돼지고기|닭고기|다짐육|연어)$/;
 const KGRP={"다짐육":[["",["돼지","소"]]],"소고기":[["굽기·스테이크",["등심","채끝","안심","부채","보섭","안창","치마","갈빗","스테이크"]],["볶음·불고기",["불고기","우삼겹","차돌","잡채","샤브"]],["국·찌개",["국거리","양지","사태","목심"]],["조림·찜·전",["홍두깨","설도","찜갈비","육전"]]],"돼지고기":[["굽기",["삼겹","목살","항정","가브리","갈매기","대패"]],["볶음·불고기",["불고기","뒷다리","잡채"]],["국·찌개",["찌개"]],["수육·찜",["덩어리","사태","갈비","등갈비"]],["돈가스·장조림",["등심","안심"]]]};

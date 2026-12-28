@@ -70,16 +70,17 @@ function madePlan(K){
 const dayKeys=(D,m)=>D.flatMap(d=>[...(m||"bld")].map(x=>d+x));
 AGTOOL.keep=['그 날이나 끼니의 식단을 고정하거나 풀기. 고정한 끼니는 식단을 다시 짜도 안 바뀐다 {d:[날짜], m:"b|l|d"(하루 전부면 ""), on:true|false}',o=>{
   const K=agDays(o).filter(k=>S.plan.meals[k]&&DAY(k)>=today()),on=o.on!==false;if(!K.length)return {no:"그날에는 고정할 식단이 없습니다"};const n=K.filter(k=>pinSet(k,on)).length;return `${agK(K)} 식단을 ${on?n?"고정했습니다":"이미 고정해 두었습니다":"고정에서 풀었습니다"}`}];
-AGTOOL.made=['냉장고에 만들어 둔 음식 위주로 그 날들의 식단을 다시 짜기. 같은 음식이 이틀 연달아 나오지 않게 나눈다. 고정한 끼니와 말하지 않은 날은 그대로 {d:[날짜]}',o=>{
+AGTOOL.made=['냉장고에 만들어 둔 음식 위주로 그 날들의 식단을 다시 짜기. 같은 음식이 이틀 연달아 나오지 않게 나눈다. 고정한 끼니와 말하지 않은 날은 그대로. 날짜를 말하지 않고 "만들어 둔 음식 최대한 써줘"라고 하면 d를 비운다. 그러면 다 떨어질 때까지 계속 따른다 {d:[날짜]}',o=>{
   const now=today(),H=F.filter(i=>i.kind==="dish"&&i.exp>=now&&mealLike(i.n));if(!H.length)return {no:"냉장고에 만들어 둔 음식이 없습니다"};
-  const last=H.map(i=>i.exp).sort().at(-1),D=(Array.isArray(o.d)&&o.d.length?o.d:Array.from({length:7},(_,i)=>addDays(now,i+1)).filter(d=>d<=last)).filter(d=>d>=now&&d<=addDays(now,14)),K=dayKeys(D).filter(k=>!isPin(k)&&!S.plan.ate[k]&&!lateMeal(k)&&eaters(S.set,S.plan,k).length&&!S.plan.meals[k]?.ev&&!S.plan.meals[k]?.d.some(e=>isDish(e)&&e.st==="fresh"&&S.plan.cooked[bk(e)]));
+  const last=H.map(i=>i.exp).sort().at(-1),all=!(Array.isArray(o.d)&&o.d.length),D=(!all?o.d:Array.from({length:8},(_,i)=>addDays(now,i)).filter(d=>d<=last)).filter(d=>d>=now&&d<=addDays(now,14)),K=dayKeys(D).filter(k=>!isPin(k)&&!S.plan.ate[k]&&!lateMeal(k)&&eaters(S.set,S.plan,k).length&&!S.plan.meals[k]?.ev&&!(all&&S.plan.meals[k]?.d.some(e=>isDish(e)&&isOwn(k,e.r)))&&!S.plan.meals[k]?.d.some(e=>isDish(e)&&e.st==="fresh"&&S.plan.cooked[bk(e)]));
+  if(all){const w=wishOn(),x={k:"tag",v:"made",l:WTAG.made[0],d:[],m:"",hold:1,at:now};S.plan.wish={txt:w?.txt||"",to:[last,w?.to||"",spanEnd()].sort().at(-1),c:wStack(w?.c||[],[x])}}
   if(!K.length)return {no:"그날들은 고정했거나 이미 드신 끼니라 바꾸지 않았습니다"};const N=madePlan(K),L=Object.keys(N),fx=[...new Set(dayKeys(D).filter(k=>isPin(k)).map(DAY))];
   return (L.length?`만들어 둔 ${L.slice(0,5).join(", ")}${L.length>5?" 등":""}으로 ${[...new Set(K.map(DAY))].length}일치를 짰습니다`.replace(/([가-힣])으로 (\d)/,(m,a,b)=>jo(a,"으로","로")+" "+b):"기한 안에 맞는 끼니가 없어 만들어 둔 음식을 올리지 못했습니다")+(fx.length?`. 고정한 ${fx.map(d=>dn(d)).join(", ")}은 그대로입니다`:"")}];
 const KEEPRE=/고정|건드리지마|건들지마|손대지마|바꾸지(?:마|말)|그대로(?:둬|두|놔|유지|해|가)/,MADERE=/(만들어(?:진|둔|놓은|논|놨)|만든|해(?:둔|놓은|논|놨)|있는)(?:던)?(?:음식|반찬|요리|것|거|걸)/;
 function pinOp(c){
   const w=wWhen(c),t=c.replace(/\s/g,"");
   if(KEEPRE.test(t)&&(w.d.length||w.m))return [{t:"keep",d:w.d.length?w.d:[today()],m:w.m,on:!/풀|해제|취소/.test(t)}];
-  if(MADERE.test(t)&&/식단|메뉴|짜|차려|구성/.test(t)&&/짜|만들어줘|차려|구성|바꿔|채워|해줘/.test(t))return [{t:"made",d:w.d}];
+  if(MADERE.test(t)&&!w.m&&!/빼|말고|없이|안먹|버렸|다먹|뭐|있어|있나|싫/.test(t)&&(/식단|메뉴|짜|차려|구성/.test(t)&&/짜|만들어줘|차려|구성|바꿔|채워|해줘/.test(t)||/최대한|먼저|우선|위주|소진|얼른|빨리|부터|써|쓰|활용|없애|비우|처리/.test(t)))return [{t:"made",d:w.d}];
   return null;
 }
 const PINACT={
