@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=94,APPN="1.93";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=95,APPN="1.94";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -1436,7 +1436,7 @@ async function gotShots(n){
   const pics=[...Array(n)].map((_,i)=>"data:image/jpeg;base64,"+NA.shot(i)),me={t:"photo",s:SH?.t==="photo"?SH.s:"",m,step:m==="food"?"ready":"busy",msg:"글자를 읽는 중",pics};openSheet(me);if(m==="food")return checkPics(me);
   // 주문 내역이면 상품·양·값까지 읽어 산 것으로 넣는다. 공유로 받은 사진은 값이 여럿 보일 때만 주문으로 본다
   try{const say=i=>{me.msg="주문 내역을 읽는 중"+(n>1?` (${i+1}/${n})`:"");if(SH===me)drawSheet()};say(0);await new Promise(z=>setTimeout(z,60));let L=[];
-    if(m==="order")L=await readOrder(pics,say);else if(m!=="food"){for(let i=0;i<n;i++){const g=await picOf(pics[i]);L.push(...gridRead(await Ocr.words(g),g.width))}if(L.length<3)L=[];else if(AI.on())L=await readOrder(pics,say)}
+    if(m==="order")L=await readOrder(pics,say);else if(m!=="food"){for(let i=0;i<n;i++){L.push(...(await picOrder(pics[i])).map(x=>({...x,pic:i+1})))}if(L.length<3)L=[];else if(AI.on())L=await readOrder(pics,say)}
     if(SH!==me)return;if(L.length&&gotItems(L).some(x=>x.n))return openGot(L,L.some(x=>x.ocr)?pics:null)}catch(e){if(SH!==me)return}
   const lines=[];let bad="";
   for(let i=0;i<n;i++){me.msg="글자를 읽는 중"+(n>1?` (${i+1}/${n})`:"");if(SH===me)drawSheet();await new Promise(z=>setTimeout(z,60));
@@ -1897,6 +1897,7 @@ document.addEventListener("change",e=>{
   else if(d.rng){if(/^\d{4}-\d\d-\d\d$/.test(t.value)){const R=S.set.rng,v=t.value;d.rng==="from"?setRng(v,v>R.to?addDays(v,diff(R.to,R.from)):R.to):setRng(R.from,v)}}
   else if(d.ck){if(t.checked){S.checks[d.ck]=1;delete S.checks["~"+d.ck]}else delete S.checks[d.ck];saveS();renderShop()}
   else if(d.shot){const a=[...t.files];t.value="";if(a.length)webShots(a,d.shot)}
+  else if(d.gotw){const g=Math.round(+t.value.replace(/[^\d.]/g,""));if(g>0)gotSet(+d.gotw,g);else keepTop()}
   else if(d.got1){SH.items[+d.got1].on=t.checked?1:0;keepTop()}
   else if(d.got){CK.got[d.got]=t.checked}
   else if(d.bd){const p=S.set.people.find(x=>x.id===d.bd),b={m:0,d:1,l:0,...p.bd,[d.f]:+t.value};b.d=Math.min(b.d,b.l?30:[31,29,31,30,31,30,31,31,30,31,30,31][(b.m||1)-1]);S.set.people=S.set.people.map(x=>x.id===d.bd?{...x,bd:b.m||b.l?b:undefined}:x);ensurePlan();setSave();if(b.m)toast(p.name+" 생일 "+b.m+"월 "+b.d+"일"+(b.l?" (음력)":"")+"을 챙깁니다.")}

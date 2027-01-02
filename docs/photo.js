@@ -132,10 +132,10 @@ const Ocr=(()=>{
   // 글자마다 떨어져 나온 것은 사이가 좁으면 한 낱말로 붙인다
   const join=a=>a.reduce((t,[w,x,,h],i)=>{const q=a[i-1];return t+(i&&!(/[가-힣]$/.test(q[0])&&/^[가-힣]/.test(w)&&x-q[1]-q[2]<Math.max(h,q[3])*.28)?" ":"")+w},"");
   // 낱말과 자리(원래 사진의 점). 여러 줄로 늘어선 주문 화면을 칸마다 나눠 읽을 때 쓴다
-  async function words(img){
+  async function words(img,psm="11"){
     const {m,api}=await boot(),z=Math.min(2.6,Math.max(.4,1700/img.width)),H=2100/z,lap=220/z,out=[];
     for(let y=0;y<img.height;y+=H-lap){if(y&&img.height-y<=lap)break;m.FS.writeFile("/input",bytes(clean(img,z,Math.round(y),Math.round(Math.min(H,img.height-y))).toDataURL("image/png").split(",")[1]));
-      await new Promise(z=>setTimeout(z,30));api.SetPageSegMode("11");api.SetVariable("user_defined_dpi","300");if(api.SetImageFile(0,0))throw new Error("image");api.Recognize(null);
+      await new Promise(z=>setTimeout(z,30));api.SetPageSegMode(psm);api.SetVariable("user_defined_dpi","300");if(api.SetImageFile(0,0))throw new Error("image");api.Recognize(null);
       for(const t of api.GetTSVText(0).split("\n")){const k=t.split("\t");if(k[0]==="5"&&k[11]?.trim()&&+k[10]>10){const w={t:k[11].trim(),x:+k[6]/z,y:+k[7]/z+Math.round(y),w:+k[8]/z,h:+k[9]/z,c:+k[10]};if(!out.some(o=>Math.abs(o.x-w.x)<8&&Math.abs(o.y-w.y)<8&&(o.t===w.t||o.c>=w.c)))out.push(w)}}
     }
     return out;
