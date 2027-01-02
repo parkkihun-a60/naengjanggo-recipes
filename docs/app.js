@@ -76,7 +76,7 @@ function addNet(){
     if(!S.chans.some(c=>c.id===cid))continue;
     for(const l of P.raw.trim().split("\n").slice(0,2000)){let x;try{x=parsePack({id:P.id,raw:l})[0]}catch(e){continue}
       const v=l.split("|")[1],r=x&&cleanR(x.r);if(!r||have.has(r.n)||!/^[\w-]{6,15}$/.test(v))continue;
-      const id="nt-"+v+"-"+r.n;if(off.includes(id))continue;have.add(r.n);nw.add(r.n);r.ch=cid;r.raw=x.r.raw;r.vk=x.r.vk;r.w=[];RC.push({id,url:"https://www.youtube.com/watch?v="+v,title:"",status:"ok",pack:"net",r});netN++}
+      const id="nt-"+v+"-"+r.n;if(off.includes(id))continue;have.add(r.n);nw.add(r.n);r.ch=cid;r.raw=x.r.raw;r.vk=x.r.vk;r.w=[];RC.push({id,url:x.url,title:"",status:"ok",pack:"net",r});netN++}
   }
   if(nw.size)RC=RC.filter(x=>!(/^(lib|mix|west)$/.test(x.pack)&&nw.has(x.r.n)));   // 영상에서 배운 요리를 공공 레시피보다 먼저 쓴다
   // 파일에서 묶음이 통째로 빠지면 참고하는 유튜버 이름도 지운다

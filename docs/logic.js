@@ -791,7 +791,7 @@ function videoId(u){
   const y=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);if(y)return y[1];
   const n=u.match(/blog\.naver\.com\/[^/?#]+\/(\d{6,})/)||u.match(/logNo=(\d{6,})/);return n?n[1]:null;
 }
-const srcName=u=>typeof stdName==="function"&&stdName(u||"")?stdName(u):/youtu/.test(u)?"유튜브":/naver/.test(u)?"네이버":u?"웹페이지":"직접 입력";
+const srcName=u=>typeof stdName==="function"&&stdName(u||"")?stdName(u):/youtu/.test(u)?"유튜브":/10000recipe\.com/.test(u)?"만개의레시피":/naver/.test(u)?"네이버":u?"웹페이지":"직접 입력";
 // 여러 줄에서 링크와 그 줄의 제목을 뽑는다
 function parseLinks(t){
   const out=[];let title="";

@@ -351,7 +351,7 @@ const rawFix=l=>{
 function parsePack(P){
   return P.raw.trim().split("\n").map(rawFix).map((l,i)=>{
     const [n,v,ro,cu,t,h,m,pr,sv,p,life,rc,ing,s,steps,rh]=l.split("|"),k=2/+sv,L=life?life.split("/").map(Number):null;
-    return {id:"pk-"+P.id+"-"+v+"-"+i,url:P.src?P.src(v):"https://www.youtube.com/watch?v="+v,title:"",status:"ok",pack:P.id,r:{ro,cu,y:/[BAS]/.test(ro)?3:2,rc:+rc,w:[],life:L||undefined,n,p,t:+t,h:+h,m,pr:+pr,sv:+sv,fz:L?.[1]||0,
+    return {id:"pk-"+P.id+"-"+v+"-"+i,url:P.src?P.src(v):/^10k-\d{7}$/.test(v)?"https://www.10000recipe.com/recipe/"+v.slice(4):"https://www.youtube.com/watch?v="+v,title:"",status:"ok",pack:P.id,r:{ro,cu,y:/[BAS]/.test(ro)?3:2,rc:+rc,w:[],life:L||undefined,n,p,t:+t,h:+h,m,pr:+pr,sv:+sv,fz:L?.[1]||0,
       ing:ing.split(",").map(x=>{const g=x.trim().match(/^(.+?) ([\d.]+)(\D+)$/);return [g[1],Math.round(+g[2]*k*100)/100,g[3]]}),cats:PCAT,s,steps:steps.split("/"),rh:rh||"",own:1,vk:P.src&&!P.mk||NETOK.has(n+"|"+v)?1:0,raw:/(^|[^부])초밥|연어회|후토마키|게장/.test(n)?1:0,ch:"c-"+P.id,...(P.lib?{lib:1}:{}),...(P.mk?{made:P.mk}:{})}};
   });
 }

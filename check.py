@@ -55,6 +55,7 @@ for p in J['packs']:
     if not re.match(r'^[a-z0-9]{2,20}$',p.get('id','')):err('묶음 id가 틀립니다')
     if set(p)-{'id','name','style','url','raw'}:err('묶음에 모르는 칸')
     if p['id']!='study1' and not p.get('name'):err('새 묶음에는 name이 필요합니다')
+READ=json.load(open('progress.json',encoding='utf-8')).get('본 글',{})
 def one(pid,l,isnew,fixed=False):
     f=l.split('|');n=f[0]
     e=lambda m:err(f'[{n}] {m}')
@@ -63,7 +64,11 @@ def one(pid,l,isnew,fixed=False):
     if not fixed:
         if n in names or n in seen:e('이미 있는 요리 이름')
         seen.add(n)
-    if not re.match(r'^[\w-]{11}$',f[1]):e('유튜브 영상 번호는 11자')
+    if f[1].startswith('10k-') or pid=='manrecipe':   # 만개의레시피 글: 10k- 뒤에 글 번호 7자리. 묶음은 manrecipe 하나만
+        if not re.match(r'^10k-\d{7}$',f[1]) or pid not in('manrecipe','fix'):e('만개의레시피 글은 manrecipe 묶음에 10k-글번호 7자리로 적습니다')
+        elif isnew and f[1][4:] not in READ:e('progress.json의 본 글에 번호가 없습니다. 글을 끝까지 두 번 읽고 적습니다')
+        elif isnew and sum(l2.split('|')[1]==f[1] for _,l2 in new)>1:e('이미 쓴 글')
+    elif not re.match(r'^[\w-]{11}$',f[1]):e('유튜브 영상 번호는 11자')
     elif isnew and f[1] in K['videos']:e('이미 쓴 영상')
     if not re.match(r'^[BSAEP]{1,2}$',f[2]):e('차림은 B S A E P')
     if f[3] not in ('한','일','양','중','기타'):e('나라 글자')
@@ -111,10 +116,10 @@ for k,v in FIX.items():
     if OFX.get(k)!=v:one('fix','|'.join(c),False,True)
 for k in OFX:
     if k not in FIX:err('고친 기록은 지우지 않습니다: '+k)
-# 새 요리는 영상 설명과 자막을 끝까지 읽은 것만 올린다
+# 새 요리는 영상 설명과 자막을 끝까지 읽은 것만 올린다. 만개의레시피 글은 ok 대신 progress.json의 본 글로 확인한다
 if len(OOK) or OKL:
     for pid,l in added:
-        if '|'.join(l.split('|')[:2]) not in OKL:err('['+l.split('|')[0]+'] 영상을 끝까지 읽고 맞춰 본 뒤 ok에 적어야 올릴 수 있습니다')
+        if pid!='manrecipe' and '|'.join(l.split('|')[:2]) not in OKL:err('['+l.split('|')[0]+'] 영상을 끝까지 읽고 맞춰 본 뒤 ok에 적어야 올릴 수 있습니다')
 for k,v in cats.items():
     if not NAME.match(k) or v not in CATS:err('cats: '+k)
 for k,v in food.items():
