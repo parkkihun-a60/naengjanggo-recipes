@@ -79,7 +79,7 @@ function nearOf(plan,k){const d=DAY(k),o=[];for(let i=-2;i<=2;i++)for(const m of
 // 앞뒤 엿새 안에 먹었거나 먹기로 한 요리 이름(이 끼니와 같은 묶음은 빼고)
 function weekOf(plan,c,not=""){const o=new Set();for(const M of [plan.meals,plan.log||{}])for(const k in M)if(Math.abs(diff(DAY(k),c))<=6)for(const e of M[k].d||[]){const n=e.r||e;if(typeof n==="string"&&e.st!=="base"&&n!==not)o.add(n)}return o}
 function repeat(r,near){
-  let s=0;const a=trait(r);for(const [i,o,b] of near){const j=Math.abs(i);if(o.n===r.n){s+=j===0?40:j===1?5:2;continue}let c=0;for(const y of a.g)if(b.g.includes(y))c++;if(c)s+=j===0?5:j===1?1.8:.7;if(!j&&a.k===b.k&&!/국물|기타/.test(a.k))s+=1.2}
+  let s=0;const a=trait(r);for(const [i,o,b] of near){const j=Math.abs(i);if(o.n===r.n){s+=j===0?40:j===1?5:2;continue}let c=0;for(const y of a.g)if(b.g.includes(y))c++;if(c)s+=j===0?5:j===1?1.8:.7;if(!j&&a.k===b.k&&!/국물|기타/.test(a.k))s+=1.2;if(j<2&&POTR.test(r.n)&&POTR.test(o.n))s+=j?4:10}
   return s;
 }
 // ───── 끼니마다 쓸 시간 ───── 손이 가는 시간으로 센다. 쉬는 날은 1.5배. 0이면 넉넉히
@@ -87,7 +87,9 @@ const MTD={b:15,l:30,d:50};
 const mtOf=(set,k)=>{const v=set.mt?.[MEAL(k)]??MTD[MEAL(k)];return !v?0:Math.round(v*(dayType(DAY(k))==="we"?1.5:1))};
 const handOf=L=>{const h=L.map(r=>trait(r).hand).sort((a,b)=>b-a);return Math.round(h.reduce((a,x,i)=>a+x*(i?.75:1),0))};   // 여러 가지를 함께 하면 조금 준다
 const spanOf=L=>L.length?Math.round(Math.max(...L.map(r=>trait(r).all),handOf(L))):0;
-function timePen(r,L,set,k){const v=mtOf(set,k);if(!v)return 0;const m=MEAL(k),t=handOf([...L,r]);let s=Math.max(0,t-v)*(m==="b"?.7:.25);if(m==="b")s+=Math.max(0,trait(r).all-v*1.6)*.35;return Math.min(s,18)}
+// 상에서 끓여 먹는 전골은 점심과 저녁에 올린다
+const POTR=/전골|미즈타키|샤부|샤브|스키야키|나베(?!우동)|부대찌개|밀푀유/,mornPen=(r,k)=>MEAL(k)==="b"&&!r.m?.includes("b")?(POTR.test(r.n)?10:1):0;
+function timePen(r,L,set,k){const v=mtOf(set,k),z=mornPen(r,k);if(!v)return z;const m=MEAL(k),t=handOf([...L,r]);let s=z+Math.max(0,t-v)*(m==="b"?.7:.25);if(m==="b")s+=Math.max(0,trait(r).all-v*1.6)*.35;return Math.min(s,18)}
 // ───── 끼니 열량 ───── 하루 필요량에서 아침 25, 점심 35, 저녁 40쯤
 const KSH={b:.25,l:.35,d:.4};
 function kcalPen(r,set,k,t){
@@ -105,7 +107,7 @@ const seatOK=(r,L,near)=>!(clash(r,L)>=HARDC)&&!near.some(([i,o])=>!i&&o.n===r.n
 function tableBad(plan,set,k,rec=findRec){
   const ml=plan.meals[k];if(!ml)return [];const D=ml.d.map((e,i)=>({e,i,r:isDish(e)?rec(e.r):null})).filter(x=>x.r?.n&&x.r.ing?.length),o=[];
   D.forEach((x,a)=>{const L=D.slice(0,a).map(y=>y.r);for(const y of L){const A=trait(x.r),B=trait(y),g=A.g.filter(z=>B.g.includes(z)&&!/배추/.test(z));if(y.n===x.r.n)o.push([x.i,"같은 요리"]);else if(mixBad(x.r,y))o.push([x.e.st==="stock"?D[D.findIndex(z=>z.r===y)].i:x.i,"양식과 밥 반찬이 한 상"]);else if(g.length&&clash(x.r,[y])>=HARDC)o.push([x.i,g[0]+" 요리가 둘"]);else if(A.k===B.k&&/조림|볶음|부침|튀김|찜|국물/.test(A.k))o.push([x.i,A.k+"이 둘"])}});
-  const d=DAY(k);for(const m of "bld"){const q=d+m;if(q===k)continue;const N=new Set((plan.meals[q]?.d||[]).filter(isDish).map(e=>e.r));for(const x of D)if(N.has(x.r.n)&&"bld".indexOf(m)<"bld".indexOf(MEAL(k)))o.push([x.i,"하루에 두 번"])}
+  const d=DAY(k);for(const m of "bld"){const q=d+m;if(q===k)continue;const N=new Set((plan.meals[q]?.d||[]).filter(isDish).map(e=>e.r));for(const x of D)if(N.has(x.r.n)&&"bld".indexOf(m)<"bld".indexOf(MEAL(k)))o.push([x.i,"하루에 두 번"]);if("bld".indexOf(m)<"bld".indexOf(MEAL(k))&&[...N].some(n=>POTR.test(n)))for(const x of D)if(POTR.test(x.r.n)&&!N.has(x.r.n))o.push([x.i,"하루에 전골 둘"])}
   if(MEAL(k)==="b"&&mtOf(set,k)){const L=D.filter(x=>x.e.st==="fresh"&&x.e.c===d);if(L.length&&handOf(L.map(x=>x.r))>mtOf(set,k)+5)o.push([L[0].i,"아침에 오래 걸림"])}
   if(MEAL(k)==="b"&&ml.t==="T"&&tkOver(D.map(x=>x.r),"b",1.45)>0){const L=D.filter(x=>x.e.st==="fresh"&&!plan.cooked[bk(x.e)]).sort((a,b)=>(dishNut(b.r)?.[0]||0)-(dishNut(a.r)?.[0]||0));if(L.length&&D.length>1)o.push([L[0].i,"아침에 무거움"])}
   return o;
@@ -121,7 +123,7 @@ const ownKey=(k,n)=>k+"|"+n,markOwn=(k,n)=>{(S.plan.own=S.plan.own||{})[ownKey(k
 const freeMeal=k=>{const ml=S.plan.meals[k];return ml&&!S.plan.ate[k]&&DAY(k)>=today()&&!ml.ez};
 // 그 자리를 다른 요리로. 다음 장보기 전이면 집에 있는 재료로 되는 것만. 마땅한 것이 없으면 빼고, 하나뿐이던 상은 새로 짠다
 function reseat(k,i){
-  const P=S.plan,ml=P.meals[k],e=ml?.d[i];if(!e)return "";const hc=homeCan(DAY(k)),L=dishesAt(P,k).filter(r=>r.n!==e.r),NB=nearOf(P,k),wk=weekOf(P,DAY(k),""),HK=heldKin(P,S.set,F,today()),C=candidates(P,k,i,S.set,FS(),recs(),today(),undefined,hc?400:60).filter(r=>r.n!==e.r&&!heldAt(HK,r.n,DAY(k))&&!offT(ml.t,r)&&seatOK(r,L,NB)&&(!hc||hc(r))&&(MEAL(k)!=="b"||!mtOf(S.set,k)||trait(r).hand<=mtOf(S.set,k)+3)),sk=r=>L.some(o=>trait(o).k===trait(r).k&&/조림|볶음|부침|튀김|찜|국물/.test(trait(r).k)),R=C.find(r=>!wk.has(r.n)&&!sk(r))||C.find(r=>!sk(r))||C.find(r=>!wk.has(r.n))||C[0];
+  const P=S.plan,ml=P.meals[k],e=ml?.d[i];if(!e)return "";const hc=homeCan(DAY(k),MEAL(k)),L=dishesAt(P,k).filter(r=>r.n!==e.r),NB=nearOf(P,k),wk=weekOf(P,DAY(k),""),HK=heldKin(P,S.set,F,today()),C=candidates(P,k,i,S.set,FS(),recs(),today(),undefined,hc?400:60).filter(r=>r.n!==e.r&&!heldAt(HK,r.n,DAY(k))&&!offT(ml.t,r)&&seatOK(r,L,NB)&&(!hc||hc(r))&&(MEAL(k)!=="b"||!mtOf(S.set,k)||trait(r).hand<=mtOf(S.set,k)+3)),sk=r=>L.some(o=>trait(o).k===trait(r).k&&/조림|볶음|부침|튀김|찜|국물/.test(trait(r).k)),R=C.find(r=>!wk.has(r.n)&&!sk(r))||C.find(r=>!sk(r))||C.find(r=>!wk.has(r.n))||C[0];
   if(R){setDish(P,k,i,R.n,S.set,today());return R.n}
   if(ml.d.filter(isDish).length>1){ml.d.splice(i,1);return ""}dropMeal(P,k,today());return "";
 }

@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=92,APPN="1.91";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=93,APPN="1.92";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -464,7 +464,7 @@ function renderPlan(){
   {const d=addDays(now,1);if(buyDay(S.set,d)){const t=tripList().find(t=>t.from===d);if(t?.s.buy.length)td.push(`<b>내일 받을 재료 ${t.s.buy.length}가지</b>: 새벽배송이면 오늘 주문하세요 <button class="mini" data-act="tab" data-i="2">목록 보기</button>`)}}
   if(Object.keys(S.checks).some(k=>k[0]==="#")){const o=tripList().flatMap(t=>cartOf(t).own),f=o.map(e=>e.first).filter(Boolean).sort()[0];if(o.length)td.push(`<b>따로 살 것</b> ${o.map(e=>esc(shortN(e.name))).join(", ")}${f?` (${f<=now?"오늘":dayW(f)} 요리부터 씀)`:""} <button class="mini" data-act="tab" data-i="2">보기</button>`)}
   for(let i=0;i<=7;i++){const d=addDays(now,i);for(const e of eventsOn(S.set,d))td.push(`${i?i===1?"내일":W[dow(d)]+"요일("+md(d)+")":"오늘"}은 <b>${esc(e.n)}</b>: ${esc(evSay(e,d))}${[..."bld"].some(m=>p.meals[d+m]&&!p.ate[d+m])&&![..."bld"].some(m=>p.meals[d+m]?.ev||p.ate[d+m]&&m==="d")?` <button class="mini" data-act="evnow" data-d="${d}">식단에 넣기</button>`:""}`)}
-  const sd=diff(now,S.set.st?.d||now);if(sd>=7)td.push(`요리 공부한 지 <b>${sd}일</b> <button class="mini" data-act="gostudy">공부하기</button>`);
+  const sd=diff(now,stLast());if(sd>=7)td.push(`요리 공부한 지 <b>${sd}일</b> <button class="mini" data-act="gostudy">공부하기</button>`);
   {const h=askCard();$("askc").hidden=!h;$("askc").innerHTML=h}$("todo").hidden=!td.length||view!=="day";$("todo").innerHTML="<h3>오늘 챙길 것</h3><ul>"+(isOC("todo")?td:td.slice(0,3)).map(x=>`<li>${x}</li>`).join("")+"</ul>"+(td.length>3&&!isOC("todo")?`<button class="mini" data-act="tdmore">${td.length-3}가지 더</button>`:"");
   {const h=view==="day"?duTop():"";$("duec").hidden=!h;$("duec").innerHTML=h}
   $("wishbar").innerHTML=wishBar();
@@ -765,6 +765,8 @@ function takeAnswer(t){
 // ───── 꾸준히 공부하기 ─────
 // 주제를 돌아가며 요리와 관리법을 배운다. 재료·양념·상품 이름은 거기서 따라 늘어난다
 const TOPIC=[["제철 요리","지금 철에 맛있는 채소·생선으로 만드는 집밥","제철 채소와 생선의 손질과 보관"],["밑반찬","한 번 만들어 며칠 먹는 안 매운 밑반찬","나물·조림·볶음 반찬의 보관과 데우기"],["냉동 밀프렙","주말에 만들어 얼려 두고 평일에 데워 먹는 한 끼","얼리기, 냉장실에서 녹이기, 데우기"],["국·찌개","끓여서 나눠 얼리기 좋은 국과 찌개","국물 음식 식히기와 나눠 담기"],["생선·해물","집에서 쉽게 하는 생선·해물 요리","생선·조개의 손질, 냉장·냉동 기한"],["남은 양념 쓰기","집에 있는 양념과 소스를 다 쓰는 요리","연 양념·소스·음료의 보관과 기한"],["한 그릇","15분 안에 되는 덮밥·면·샌드위치","밥·면·빵의 보관과 데우기"],["채소 많이","채소를 잘 안 먹는 식구도 먹는 요리","채소 오래 두는 법과 얼리는 법"]];
+// 마지막으로 배운 날: 직접 공부한 날과, 저절로 받은 새 요리의 날짜 가운데 늦은 쪽
+const stLast=()=>{const a=S.set.st?.d||today(),b=netOn()&&netData()?.date||"";return b>a&&b<=today()?b:a};
 const stI=()=>(S.set.st?.i||0)%TOPIC.length;
 function STUDY(max){
   const t=TOPIC[stI()],m=+today().slice(5,7),x=[...new Set(F.filter(i=>i.kind!=="dish").map(i=>i.n))].slice(0,40);
@@ -787,7 +789,7 @@ function takeStudy(v){
 const studySay=()=>studied?`요리 ${studied.n}가지, 관리법 ${studied.k}가지, 새 이름 ${studied.w}개를 배웠습니다.${studied.bad?` 안전 기준에 어긋나는 ${studied.bad}가지는 뺐습니다.`:""}${studied.n?" 새 요리는 다음 식단부터 섞입니다.":""}`:"";
 let stBusy="";
 function renderStudy(){
-  const t=TOPIC[stI()],ago=diff(today(),S.set.st?.d||today());
+  const t=TOPIC[stI()],ago=diff(today(),stLast());
   $("study").innerHTML=`<div class="card"><div class="row"><h2 class="grow">꾸준히 공부하기</h2><span class="pill ${ago>=7?"warn":"plain"}">${ago?ago+"일 전에 공부":"오늘까지 공부함"}</span></div><p class="note">요리와 관리법을 배우면 거기 나온 재료, 양념, 상품 이름도 같이 늘어 사진과 영수증을 더 잘 읽습니다.</p>
 <p style="margin:0">지금까지 <b>요리 ${recs().filter(r=>!r.q).length}가지 · 이름 ${(MWORD.length+TERMS.length).toLocaleString()}개</b></p><div class="chips">${TOPIC.map((x,i)=>chip(i===stI(),"stpick",`data-i="${i}"`,x[0])).join("")}</div>
 ${stBusy?`<p class="note" role="status">${esc(stBusy)}</p>`:`<button class="primary" data-act="study">'${esc(t[0])}' 공부하기</button>`}${NA&&stBusy===""?`<p class="note">누르면 Claude 앱이 열립니다. 보내고 나온 답을 복사해 돌아오면 됩니다. 일주일에 한 번이면 충분합니다.</p><button data-act="paste">복사한 답 넣기</button>`:""}${NA?.fetchLearn?`<div class="opt"><b>새 요리 저절로 받기</b><span class="note">${netOn()?`앱을 열 때 하루에 한 번, 새로 배운 요리와 재료 보관법, 새 버전이 있는지 보고 받아 옵니다.${S.set.nt?` 마지막 확인 ${md(S.set.nt)}`:" 아직 받은 적이 없습니다"} · 받은 요리 ${netN}가지.`:"꺼 두었습니다."} 받기만 하고, 식구 정보나 냉장고 내용은 보내지 않습니다.</span><div class="chips">${chip(netOn(),"netauto",'data-v="1"',"켜기")}${chip(!netOn(),"netauto",'data-v="0"',"끄기")}<button class="mini" data-act="netnow">지금 확인</button></div><span class="note">지금 앱 버전 ${APPN}${newApp()?` · 새 버전 ${esc(netApp.n)}이 있습니다`:""}</span>${newApp()?`<button class="primary" data-act="appget">새 버전 내려받기</button>`:""}</div>`:""}${NA?`<details><summary>배운 것 옮기기 (내가 모은 요리 ${learnN()[0]}가지 · 관리법 ${learnN()[1]}가지)</summary><div class="col" style="margin-top:8px"><p class="note">앱에 처음부터 든 요리는 앱을 설치하면 다 따라옵니다. 이 폰에서 따로 모은 것은 파일로 저장해 다른 폰의 앱에 넣으세요. 식구 정보와 냉장고 내용은 담기지 않습니다.</p><div class="two"><button data-act="lout" ${learnN()[0]+learnN()[1]?"":"disabled"}>파일로 저장</button><button data-act="bin">파일 넣기</button></div></div></details>`:""}</div>`;
@@ -1194,11 +1196,11 @@ ${(d=>d?`<div class="tips"><span><b>${md(d.d)} ${esc(d.s||"")} 주문에서 배�
 <div class="row"><button class="primary grow" data-act="pricesave">이 값으로 바꾸기</button>${m||S.set.paid?.[SH.n]?'<button data-act="pricereset">처음 값으로</button>':""}</div>`;
   },
   swap(){
-    const add=SH.i<0,hc=homeCan(DAY(SH.k)),c0=candidates(S.plan,SH.k,SH.i,S.set,FS(),recs(),today(),add?SH.ro:undefined,400),wy=Object.keys(WAYS).filter(k=>c0.some(r=>wayOf(r).includes(k))),c1=SH.way?c0.filter(r=>wayOf(r).includes(SH.way)):c0,c=hc?[...c1.filter(hc),...c1.filter(r=>!hc(r))].slice(0,16):c1.slice(0,14);
+    const add=SH.i<0,hc=homeCan(DAY(SH.k),MEAL(SH.k)),c0=candidates(S.plan,SH.k,SH.i,S.set,FS(),recs(),today(),add?SH.ro:undefined,400),wy=Object.keys(WAYS).filter(k=>c0.some(r=>wayOf(r).includes(k))),c1=SH.way?c0.filter(r=>wayOf(r).includes(SH.way)):c0,c=hc?[...c1.filter(hc),...c1.filter(r=>!hc(r))].slice(0,16):c1.slice(0,14);
     return `<div class="row"><h2 class="grow">${add?"요리 추가":esc(S.plan.meals[SH.k].d[SH.i].r)+" 대신"}</h2><button data-act="close">닫기</button></div>${add?`<div class="chips">${["B","S","A"].map(x=>chip(SH.ro===x,"addro",`data-v="${x}"`,ROLE[x])).join("")}</div>`:""}`+`<input class="field" id="dish-q" placeholder="원하는 요리 찾기 (예: 로스트 치킨)" autocomplete="off" aria-label="원하는 요리 찾기" maxlength="30" value="${esc(SH.dq||"")}"><div id="dish-out" aria-live="polite">${dishOut()}</div><div id="dish-more" class="col" ${SH.dq?"hidden":""}>`+(wy.length>1||SH.way?`<div class="chips scroll">${wy.map(k=>chip(SH.way===k,"swway",`data-k="${k}"`,WAYS[k][0])).join("")}</div>`:"")+(c.map(r=>`<button data-act="setrec" data-n="${esc(r.n)}" style="text-align:left"><span class="row"><b class="grow" style="flex-basis:100%">${esc(r.n)}</b>${hc?homeTag(r,DAY(SH.k)):""}${r.my?'<span class="pill ok">내 레시피</span>':""}<span class="pill plain">${CUN[r.cu]}</span><span class="pill plain">${tTxt(r)}</span><span class="pill plain">${won(dishWon(r)[0])}</span></span></button>`).join("")||"<p>조건에 맞는 다른 요리가 없습니다.</p>")+"</div>";
   },
   alts(){
-    const cur=S.plan.meals[SH.k],line=(ml,p)=>{const u=mealNut(ml),t=ml.d.filter(e=>isDish(e)&&e.st==="fresh").reduce((x,e)=>x+(recOf(e.r)?.t||0),0);return `약 ${Math.round(u.n[0]/10)*10}kcal · ${won(mealWon(p,S.set,SH.k).one)}${t?` · 요리 ${t}분`:""}`},hc=homeCan(DAY(SH.k)),hm=ml=>hc?(L=>L.length?` · ${esc(L.slice(0,2).join(", "))} 재료를 사야 함`:" · <b>집에 있는 재료로 됨</b>")(ml.d.filter(e=>isDish(e)&&recOf(e.r)&&!hc(recOf(e.r))).map(e=>e.r)):"";
+    const cur=S.plan.meals[SH.k],line=(ml,p)=>{const u=mealNut(ml),t=ml.d.filter(e=>isDish(e)&&e.st==="fresh").reduce((x,e)=>x+(recOf(e.r)?.t||0),0);return `약 ${Math.round(u.n[0]/10)*10}kcal · ${won(mealWon(p,S.set,SH.k).one)}${t?` · 요리 ${t}분`:""}`},hc=homeCan(DAY(SH.k),MEAL(SH.k)),hm=ml=>hc?(L=>L.length?` · ${esc(L.slice(0,2).join(", "))} 재료를 사야 함`:" · <b>집에 있는 재료로 됨</b>")(ml.d.filter(e=>isDish(e)&&recOf(e.r)&&!hc(recOf(e.r))).map(e=>e.r)):"";
     return `<div class="row"><h2 class="grow">${dn(DAY(SH.k))} ${MEALS[MEAL(SH.k)]} 대체 식단</h2><button data-act="close">닫기</button></div><p class="note">지금: ${cur.d.filter(isDish).map(e=>esc(e.r)).join(", ")} (${line(cur,S.plan)})</p>${SH.a.map((x,i)=>`<button data-act="setalt" data-i="${i}" style="text-align:left"><b>${x.ml.d.filter(isDish).map(e=>esc(e.r)).join(", ")}</b><br><span class="note">${line(x.ml,x.plan)}${hm(x.ml)}${x.more.length?` · 뒤 끼니 ${x.more.length}번도 함께 바뀜`:""}</span></button>`).join("")||'<p>조건에 맞는 다른 메뉴를 찾지 못했습니다. 피할 음식이나 요리 시간 설정을 넓혀 보세요.</p>'}<p class="note">음식 하나만 바꾸려면 식단에서 그 음식 옆의 '교체'를 누르세요.</p>`;
   },
 
@@ -1510,7 +1512,7 @@ const A={
   ez(e){S.set.ez=+e.dataset.v;setSave()},
   mfood(e){recQ="";recN=8;recF="="+e.dataset.n;$("rec-q").value="";renderRecs();$("baserecs").scrollIntoView({block:"start"})},
   unstyle(e){const k=e.dataset.k;dropMeal(S.plan,k,today());delete S.plan.force[k];S.seed++;ensurePlan();setSave();toast("큰 설정대로 다시 짰습니다.")},
-  alts(e){const k=e.dataset.k,a=altMeals(S.plan,k,S.set,FS(),recs(),today(),4,homeCan(DAY(k)));openSheet({t:"alts",k,a})},
+  alts(e){const k=e.dataset.k,a=altMeals(S.plan,k,S.set,FS(),recs(),today(),4,homeCan(DAY(k),MEAL(k)));openSheet({t:"alts",k,a})},
   setalt(e){const x=SH.a[+e.dataset.i];S.plan=x.plan;S.seed++;ensurePlan();closeSheet();setSave();toast("식단을 바꿨습니다."+(x.more.length?" 같이 만들어 두는 끼니도 맞췄습니다.":""))},
   shopday(e){const n=+e.dataset.i;let s=shopOf(S.set);s=n<0?[]:s.includes(n)?s.filter(x=>x!==n):[...s,n];if(n>=0&&!s.length)return toast("날마다 사려면 '그때그때'를 누르세요.");S.set.shop=s;delete S.set.rng;delete S.set.mv;openShop=true;replan(s.length?"장보는 날에 맞춰 식단을 다시 짰습니다.":"그때그때 사는 식단으로 다시 짰습니다.")},
   who(e){const {k,p}=e.dataset,u=keepAll(),q=S.set.people.find(x=>x.id===p),on=!eaters(S.set,S.plan,k).includes(q),sl=offMeals(()=>setEat(S.set,S.plan,k,p,on));ensurePlan();if(sl)fitSoon();setSave();if(sl)return toast(sl,u);toast(`${md(DAY(k))}(${W[dow(DAY(k))]}) ${MEALS[MEAL(k)]}${on?"에 "+jo(q.name,"을","를")+" 넣었습니다":"에서 "+jo(q.name,"을","를")+" 뺐습니다"}. 이날만 바뀝니다.`,u)},
@@ -1915,7 +1917,7 @@ function start(d){
   try{view=localStorage.getItem(LS+"-view")||"day"}catch(e){}
   markPick();syAuto(ensurePlan);render();syPull();if(fresh&&isNew())setTimeout(()=>{if(!SH&&!document.querySelector("dialog.add[open]"))A.hello()},350);if(d?.draft)SHdraft=d.draft;
   if(d?.tab)requestAnimationFrame(()=>{pager.scrollLeft=pager.clientWidth*d.tab;markTab(d.tab)});
-  initDb();touchSoon(4000);if(NA)setTimeout(()=>netCheck(),2500);
+  initDb();if(S.plan&&S.set.rt!==RTV&&!bought())tuneSoon(0,4000);else touchSoon(4000);if(NA)setTimeout(()=>netCheck(),2500);
 }
 window.claude?.hot?.snapshot?.(()=>({tab:curTab,draft:SHdraft}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});

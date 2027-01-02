@@ -88,7 +88,7 @@ function fitPlan(...a){return typeof withRecs==="function"?withRecs(()=>fitPlan0
 function fitPlan0(plan,set,F0,R,now,due,to,mine=[],hr=0,keep=0){
   const by=new Map(R.map(r=>[r.n,r])),P=F0.filter(i=>i.kind!=="dish"&&!/^(양념|음료|간식)$/.test(i.c)).map(i=>{const l=ingLife(idOf(i),set),fz=typeOf(set,i)==="냉동",g=i.g===undefined?perOf(i.n)||300:i.g;return {i,n:i.n,g,g0:g,from:i.from||"",exp:i.exp,far:!fz&&!i.thaw&&FRZ[i.n]&&l.z&&i.exp>=now&&/^(고기|해산물|곡류·면)$/.test(ING[i.n]?.[0])?addDays(i.from||now,l.z):addDays(i.exp,l.f>4?graceOf(i.n):0),our:mine.includes(i.n+(i.kd?"#"+i.kd:""))||!i.from&&!!ING[i.n]&&i.exp>=now&&i.exp<=addDays(now,6)||wishUse(i),late:0}});
   const past=k=>DAY(k)<now||plan.ate[k]||DAY(k)===now&&hr>={b:10,l:15,d:21}[MEAL(k)];
-  const chg=[],bad=[],alloc=new Map(),BT=()=>Object.values(batches(plan,set)).filter(b=>b.c>=now&&b.c<=to&&!plan.cooked[b.key]&&!b.uses.every(past)&&by.get(b.r)?.ing).sort((a,b)=>a.c<b.c?-1:1);
+  const chg=[],bad=[],alloc=new Map(),BT=()=>Object.values(batches(plan,set)).filter(b=>b.c>=now&&(b.c<=to||b.c===addDays(to,1)&&b.uses[0]===b.c+"b"&&shopDay(set,b.c))&&!plan.cooked[b.key]&&!b.uses.every(past)&&by.get(b.r)?.ing).sort(bOrd);
   const fit=plan.fit=plan.fit||{},FIT0={},kd=plan.kd=plan.kd||{};for(const b of BT()){if(keep&&fit[b.key])FIT0[b.key]=fit[b.key];delete fit[b.key];for(const k in kd)if(k.startsWith(b.key+"|"))delete kd[k]}
   // 집에 있는 양이 모자라면 모든 요리에서 고르게 줄인다. 앞 요리가 몰아 써서 뒤 요리가 못 하게 되는 일을 막는다
   const RT={};{const need={},have={},cat={};for(const b of BT()){const r=by.get(b.r);for(const [n,q,u] of ingB(plan,b.key,r)){need[n]=(need[n]||0)+gramOf(n,q||0,u)*b.amt/(r.y||2)*(FIT0[b.key]?.[n]??1);cat[n]=catOf(n,r)}}for(const p of P)have[p.n]=(have[p.n]||0)+p.g0;for(const n in need)if(have[n]&&have[n]<need[n])RT[n]=Math.max(homeMin(n,cat[n]),have[n]/need[n])}
@@ -178,7 +178,7 @@ function enough(X,r,n,d){
   const L=X.filter(i=>i.kind!=="dish"&&i.n===n&&!(i.from>d)&&diff(i.exp,d)>=0&&kindOk(i,r));if(!L.length)return false;const x=r.ing.find(y=>y[0]===n),w=x?gramOf(n,x[1]||0,x[2])*people1()/(r.y||2):0;
   return !w||L.reduce((a,i)=>a+(i.g===undefined?perOf(n)||w:i.g),0)>=w*.5;
 }
-function homeCan(d){const now=today(),X=FS(),nx=nextShop(S.set,addDays(now,1));if(X.filter(i=>i.kind!=="dish"&&!isX(i)&&i.exp>=now).length<8||nx&&d>=nx&&d>gotEnd())return null;const M=new Map();return r=>{if(!r.ing?.length)return true;let v=M.get(r.n);if(v===undefined){v=essOf(r).filter(g=>!g.some(n=>enough(X,r,n,d))).map(g=>g.join("·"));if(!v.length&&thinHome(X,r,d))v=["여러 재료"];M.set(r.n,v)}return !v.length}}
+function homeCan(d,m){const now=today(),X=FS(),nx=nextShop(S.set,addDays(now,1));if(X.filter(i=>i.kind!=="dish"&&!isX(i)&&i.exp>=now).length<8||nx&&(m==="b"?d>nx:d>=nx)&&d>gotEnd())return null;const M=new Map();return r=>{if(!r.ing?.length)return true;let v=M.get(r.n);if(v===undefined){v=essOf(r).filter(g=>!g.some(n=>enough(X,r,n,d))).map(g=>g.join("·"));if(!v.length&&thinHome(X,r,d))v=["여러 재료"];M.set(r.n,v)}return !v.length}}
 const homeTag=(r,d)=>{const X=FS(),no=essOf(r).filter(g=>!g.some(n=>enough(X,r,n,d))).map(g=>g[0]+(g.some(n=>leftOn(X,n,d,0,r)!==null)?" 모자람":" 없음"));return no.length?`<span class="pill warn">${esc(no.slice(0,2).join(", "))}</span>`:'<span class="pill ok">재료 있음</span>'};
 // 식단을 새로 짰을 때: 다음 장보기 전까지는 지금 있는 재료로 되는 것만 남긴다. 냉장고를 적어 두지 않는 집은 건드리지 않는다. only: 그날만
 function fitSoon(only){
@@ -205,7 +205,7 @@ function outFit(ns){
   withRecs(()=>{for(const b of outNeed(ns)){
     const k=b.uses.find(k=>S.plan.meals[k]?.d.some(e=>isDish(e)&&e.st!=="stock"&&bk(e)===b.key));if(!k)continue;const i=S.plan.meals[k].d.findIndex(e=>isDish(e)&&e.st!=="stock"&&bk(e)===b.key);
     if(b.uses.some(u=>S.plan.own?.[u+"|"+b.r])){own.push([k,b.r]);continue}
-    const X=FS(),hc=homeCan(b.c),no=r=>essOf(r).some(g=>(home||g.some(n=>ns.includes(n)))&&!g.some(n=>enough(X,r,n,b.c))),C=candidates(S.plan,k,i,S.set,X,recs(),today(),undefined,400).filter(r=>r.ing?.length&&!no(r)&&!wishNo(r,b.c,MEAL(k))),r=home&&!hc?C.find(r=>essOf(r).every(g=>g.some(n=>enough(X,r,n,b.c))))||C[0]:hc&&C.find(hc)||C[0];
+    const X=FS(),hc=homeCan(b.c,MEAL(k)),no=r=>essOf(r).some(g=>(home||g.some(n=>ns.includes(n)))&&!g.some(n=>enough(X,r,n,b.c))),C=candidates(S.plan,k,i,S.set,X,recs(),today(),undefined,400).filter(r=>r.ing?.length&&!no(r)&&!wishNo(r,b.c,MEAL(k))),r=home&&!hc?C.find(r=>essOf(r).every(g=>g.some(n=>enough(X,r,n,b.c))))||C[0]:hc&&C.find(hc)||C[0];
     // 될 만한 것이 없으면, 상에 다른 음식이 넉넉할 때는 그 자리를 비운다
     if(r)setDish(S.plan,k,i,r.n,S.set,today());else if(home)for(const u of b.uses){const m=S.plan.meals[u],j=m?.d.findIndex(e=>isDish(e)&&e.st!=="stock"&&bk(e)===b.key);if(j>=0&&m.d.filter(isDish).length>=3)m.d.splice(j,1)}}});
   polish();ensurePlan();return outSay(ns,was,own);

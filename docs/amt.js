@@ -16,19 +16,25 @@ let liteT=0;function lite(){renderFridge();clearTimeout(liteT);liteT=setTimeout(
 
 // ───── 메뉴를 누르면: 재료마다 쓸 양과 집에 있는 양 ─────
 // 이 요리보다 먼저 만들 요리들이 쓸 양
-function before(c,key){const o={};for(const b of Object.values(batches(S.plan,S.set))){if(b.key===key||S.plan.cooked[b.key]||b.c<today()||b.c>c||b.c===c&&b.key>key)continue;const r=recOf(b.r);if(!r?.ing)continue;const u=useOf({...r,ing:ingB(S.plan,b.key,r)},b.amt,S.plan.fit?.[b.key]);for(const n in u)o[n]=(o[n]||0)+u[n]}return o}
+function before(c,key){const o={},A=batches(S.plan,S.set),me=A[key]||{key,c,uses:[]};for(const b of Object.values(A)){if(b.key===key||S.plan.cooked[b.key]||b.c<today()||b.c>c)continue;const z=bOrd(b,me);if(z>0||!z&&b.key>key)continue;const r=recOf(b.r);if(!r?.ing)continue;const u=useOf({...r,ing:ingB(S.plan,b.key,r)},b.amt,S.plan.fit?.[b.key]);for(const n in u)o[n]=(o[n]||0)+u[n]}return o}
 // 그 요리에서 부르는 이름. 집에 다른 종류만 있으면 그 이름과 원래 재료를 함께 적는다: 스파게티면(원래 푸실리)
 function nameIn(r,n){const K=kindsOf(r,n);if(!K)return {s:n,o:""};const h=homeKind(r,n),k=h||K[0];return {s:shortN(n+"#"+k),o:h&&h!==K[0]&&(n==="버섯"||SELFN.test(n))?shortN(n+"#"+K[0]):""}}
+// 없는 재료를 어느 장보기에서 사기로 했는지: "요리|재료" → 날짜. 화면을 한 번 그리는 동안만 기억해 둔다
+let buyC=null;
+function buyDays(){if(buyC&&buyC.p===S.plan)return buyC.m;const m=new Map();const T=tripList();for(const t of T)if(!t.gap)for(const e of t.s.buy)for(const u of e.us||[])if(u.key&&!u.cut&&!m.has(u.key+"|"+bn(e.name)))m.set(u.key+"|"+bn(e.name),t.from);m.to=T.map(t=>t.to).sort().at(-1)||"";buyC={p:S.plan,m};setTimeout(()=>{buyC=null},0);return m}
+// 목록이 아직 없는 먼 날은 그 전에 오는 장보는 날을 적는다
+const buyDayOf=(key,n,c)=>{const M=buyDays(),d=M.get(key+"|"+n);if(d||!M.to||c<=M.to||!shopOf(S.set).length)return d||"";const x=boughtOn(S.set,c,today(),batches(S.plan,S.set)[key]?.uses[0]===c+"b"?"b":"");return x>today()?x:""};
+const buyTxt=d=>d<=today()?"오늘 장보기":d===addDays(today(),1)?"내일 장보기":md(d)+" 장보기";
 function needRows(r,key,amt,c){
   const ft=key?fitOf(S.plan,S.set,F,recs(),today(),key):{},seen={},bf=c?before(c,key):{},sb=key&&S.plan.sub?.[key]||{};
   for(const [n,q,u] of key?ingB(S.plan,key,r):r.ing){const f=ft[n]?ft[n].f||0:1,g=gramOf(n,q||0,u)*amt/(r.y||2)*f,x=seen[n]=seen[n]||{n,g:0,no:ft[n]&&!f,q:0,u};x.g+=g;x.q+=(q||0)*amt/(r.y||2)*f}
   for(const n in sb)if(!sb[n]&&!seen[n]&&r.ing.some(x=>x[0]===n))seen[n]={n,g:0,no:1,q:0,u:"",sub:n};
   return Object.values(seen).map(x=>{
     const L=hvL(x.n,r),kn1=L.filter(known),h=kn1.reduce((a,i)=>a+i.g,0),unk=L.length>kn1.length,way=F.find(i=>i.kind!=="dish"&&i.n===bn(x.n)&&i.from>today()&&kindOk(i,r)),id=haveId(x.n,r),g=x.g?tidyU(id,x.g):0,from=Object.keys(sb).find(n=>sb[n]===x.n);
-    let s="ok",t="있음";
-    if(x.no)[s,t]=["plain","빼고 만듦"];else if(!L.length)[s,t]=way?["plain",md(way.from)+"에 옴"]:["bad","없음"];
+    let s="ok",t="있음",bd="";
+    if(x.no)[s,t]=["plain","빼고 만듦"];else if(!L.length){bd=!way&&key&&!S.plan.cooked[key]&&buyDayOf(key,bn(x.n),c||key.slice(0,10));[s,t]=way?["plain",md(way.from)+"에 옴"]:bd?["plain",buyTxt(bd)]:["bad","없음"]}
     else if(unk)[s,t]=["plain","양 모름"];else if(g&&h<g*.93)[s,t]=["warn",exTxt(id,g-h)+" 모자람"];else if(g&&h-(bf[x.n]||0)<g*.85)[s,t]=["warn","앞 메뉴가 씀"];
-    const nm=nameIn(r,x.n);return {...x,id,g,h,L,s,t,unk,nm:nm.s,o:from?nameIn(r,from).s+" 대신":nm.o?"원래 "+nm.o:"",sub:x.sub||from||(x.no&&key?x.n:"")};
+    const nm=nameIn(r,x.n);return {...x,id,g,h,L,s,t,unk,bd,nm:nm.s,o:from?nameIn(r,from).s+" 대신":nm.o?"원래 "+nm.o:"",sub:x.sub||from||(x.no&&key?x.n:"")};
   });
 }
 // ───── 집에 없는 재료: 대신하거나 빼거나 ─────
@@ -39,15 +45,15 @@ function missPick(r,key,n){
   return S1.length&&shareOf(r0,n)>.06?{k:"s",to:S1[0],S:S1}:{k:"x",S:S1};
 }
 function setMiss(key,n,to){const o=S.plan.sub=S.plan.sub||{},s=o[key]=o[key]||{},p=Object.keys(s).find(q=>s[q]===n);s[p||n]=to}
-const missOf=(r,key,amt,c)=>r?.ing&&key&&!S.plan.cooked[key]?needRows(r,key,amt,c).filter(x=>x.s==="bad"):[];
-const missBtn=(M,key,sm)=>M.length?`<button class="${sm?"mini":"primary"}" data-act="missall" data-b="${esc(key)}">없는 재료 ${M.length}가지 알아서 맞추기</button>`:"";
+const missOf=(r,key,amt,c)=>r?.ing&&key&&!S.plan.cooked[key]?needRows(r,key,amt,c).filter(x=>x.s==="bad"||x.bd):[];
+const missBtn=(M,key,sm)=>M.length?`<button class="${sm||M.every(x=>x.bd)?"mini":"primary"}" data-act="missall" data-b="${esc(key)}">${M.every(x=>x.bd)?"안 사고 집에 있는 것으로 맞추기":`없는 재료 ${M.length}가지 알아서 맞추기`}</button>`:"";
 function missEd(r,key,x){const p=missPick(r,key,x.n);return `<div class="inve">${p.k==="m"?`<span class="note">이 요리의 중심 재료입니다. 사 오거나 다른 메뉴로 바꾸는 편이 낫습니다.</span>`:""}<div class="chips">${p.S.slice(0,3).map(t=>chip(false,"misst",`data-b="${esc(key)}" data-n="${esc(x.n)}" data-t="${esc(t)}"`,(t+(josaRo(t)?"으로":"로"))+" 대신")).join("")}${chip(false,"misst",`data-b="${esc(key)}" data-n="${esc(x.n)}" data-t=""`,"빼고 만들기")}</div></div>`}
 // 접힌 줄을 누르면 물건마다 남은 양을 바로 고친다
 const stockEd=i=>`<div class="inve"><span class="note">${esc(shN(i))} · ${leftText(i)[0]||"기한 없음"}</span>${known(i)?qed("h:"+i.id,idOf(i),i.g,nmI(i)+" 남은 양"):perOf(i.n)?`<button class="mini" data-act="qknow" data-id="${i.id}">양 적기</button>`:""}<div class="row"><button class="mini" data-act="qeat" data-id="${i.id}">다 먹음</button>${umBtn(idOf(i))}<button class="mini" data-act="item" data-id="${i.id}">자세히</button></div></div>`;
 function needBox(r,key,amt,c){
   const SR=seaRowsOf(r,amt);
-  if(!r?.ing?.length)return "";const R=needRows(r,key,amt,c),bad=R.filter(x=>x.s==="bad"||x.s==="warn").length,M=key?missOf(r,key,amt,c):[];
-  return `<div class="card need"><div class="row"><h3 class="grow">재료</h3><span class="pill ${bad||SR.ask?"warn":"ok"}">${bad||SR.ask?[bad?"재료 "+bad+"가지":"",SR.ask?"양념 "+SR.ask+"가지":""].filter(Boolean).join(", ")+" 확인":"다 있음"}</span></div>${R.map(x=>`<button class="ner" data-act="neop" data-n="${esc(x.n)}" ${x.L.length||key?`aria-expanded="${SH?.op===x.n}"`:"disabled"}><span class="nen">${esc(x.nm)}${x.o?`<small>${esc(x.o)}</small>`:""}</span><span class="neq">${x.no?"":`<b>${x.g&&!(x.q&&!/^(?:g|ml)$/.test(x.u)&&Math.abs(x.g/(gramOf(x.n,x.q,x.u)||x.g)-1)>.15)?exTxt(x.id,x.g):x.q?fmtQty(x.q,x.u):"적당히"}</b>${x.g||x.q?" 필요":""}`}<small>${x.L.length?`집에 ${x.unk?"있음":exTxt(x.id,x.h)}`:"집에 없음"}</small></span><span class="pill ${x.s}">${x.t}</span></button>${SH?.op===x.n?(x.sub?`<div class="inve"><button class="mini" data-act="missno" data-b="${esc(key)}" data-n="${esc(x.sub)}">${esc(nameIn(r,x.sub).s)} 다시 넣기</button></div>`:"")+(x.s==="bad"&&key?missEd(r,key,x):x.L.map(stockEd).join("")):""}`).join("")}${SR.h}${missBtn(M,key)}${key?subKeep(key):""}</div>`;
+  if(!r?.ing?.length)return "";const R=needRows(r,key,amt,c),bad=R.filter(x=>x.s==="bad"||x.s==="warn").length,M=key?missOf(r,key,amt,c):[],BD=R.filter(x=>x.bd);
+  return `<div class="card need"><div class="row"><h3 class="grow">재료</h3><span class="pill ${bad||SR.ask?"warn":"ok"}">${bad||SR.ask?[bad?"재료 "+bad+"가지":"",SR.ask?"양념 "+SR.ask+"가지":""].filter(Boolean).join(", ")+" 확인":BD.length?`${buyTxt(BD[0].bd)} ${BD.length}가지`:"다 있음"}</span></div>${BD.length?`<p class="note">${esc(BD.map(x=>x.nm).join(", "))}${jo(BD.at(-1).nm,"은","는").slice(-1)} 장보기 목록에 들어 있습니다.</p>`:""}${R.map(x=>`<button class="ner" data-act="neop" data-n="${esc(x.n)}" ${x.L.length||key?`aria-expanded="${SH?.op===x.n}"`:"disabled"}><span class="nen">${esc(x.nm)}${x.o?`<small>${esc(x.o)}</small>`:""}</span><span class="neq">${x.no?"":`<b>${x.g&&!(x.q&&!/^(?:g|ml)$/.test(x.u)&&Math.abs(x.g/(gramOf(x.n,x.q,x.u)||x.g)-1)>.15)?exTxt(x.id,x.g):x.q?fmtQty(x.q,x.u):"적당히"}</b>${x.g||x.q?" 필요":""}`}<small>${x.L.length?`집에 ${x.unk?"있음":exTxt(x.id,x.h)}`:"집에 없음"}</small></span><span class="pill ${x.s}">${x.t}</span></button>${SH?.op===x.n?(x.sub?`<div class="inve"><button class="mini" data-act="missno" data-b="${esc(key)}" data-n="${esc(x.sub)}">${esc(nameIn(r,x.sub).s)} 다시 넣기</button></div>`:"")+((x.s==="bad"||x.bd)&&key?missEd(r,key,x):x.L.map(stockEd).join("")):""}`).join("")}${SR.h}${missBtn(M,key)}${key?subKeep(key):""}</div>`;
 }
 // 따라하기: 빼거나 바꾼 재료를 단계마다 알려 준다
 function stepMiss(r,key,ft,i){
@@ -58,7 +64,7 @@ function stepMiss(r,key,ft,i){
   const X=o.filter(x=>x[0]==="\u0001").map(x=>x.slice(1));return [...o.filter(x=>x[0]!=="\u0001"),...(X.length?[jo(X.join(", "),"은","는")+" 빼고 하세요"+(!stepIng(r,r.ing,i,1).some(([n])=>!X.includes(nameIn(r,n).s))&&X.some(w=>s.split(/[.] /)[0].includes(w))?". 다른 할 일이 없으면 다음으로 넘어가세요":"")]:[])].map(esc);
 }
 // 식단 화면에 한 줄로
-function needLine(b){const r=recOf(b.r);if(!r?.ing)return "";const R=needRows(r,b.key,b.amt,b.c),m=R.filter(x=>x.s==="bad"||/모자람/.test(x.t));return m.length?`<p class="tnote">${m.map(x=>esc(x.nm)+" "+x.t).join(", ")}</p>`:""}
+function needLine(b){const r=recOf(b.r);if(!r?.ing)return "";const R=needRows(r,b.key,b.amt,b.c),m=R.filter(x=>x.s==="bad"||/모자람/.test(x.t));const w=R.filter(x=>x.bd);return (m.length?`<p class="tnote">${m.map(x=>esc(x.nm)+" "+x.t).join(", ")}</p>`:"")+(w.length?`<p class="tnote">${buyTxt(w[0].bd)}: ${w.map(x=>esc(x.nm)).join(", ")}</p>`:"")}
 
 // ───── 만들었어요: 얼마 중에 얼마 썼나 ─────
 const usedHv=n=>hvG(n,SH.ex?.[n]===2?undefined:recOf(SH.r))+(SH.edit?SH.U0[n]||0:0);

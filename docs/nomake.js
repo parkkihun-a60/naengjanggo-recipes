@@ -21,7 +21,7 @@ function notMade(keys,from){
     if(fit||isOwn(f,n)){out.push({n,k:"fresh",d:fd,t:`${dn(fd)}(${md(fd)}) ${MEALS[MEAL(f)]}에 바로 만들어 먹는 것으로 바꿨습니다. 약 ${lvTime(r,cookLv(set,dayType(fd)))}분 걸립니다.`});continue}
     // 그날 만들기에 버거우면 빠른 요리로. 남겨 먹기로 한 뒤 끼니도 같이 바뀐다
     const i=usesAt(nk,f);let to="";
-    if(i>=0){const ml=P.meals[f],oth=dishesAt(P,f).filter(o=>o.n!==n),nb=nearOf(P,f),hc=homeCan(fd),ok=o=>inTime(o,set,fd)&&!offT(ml.t,o)&&seatOK(o,oth,nb)&&(!v||handOf([...L,o])<=v+5),C=candidates(P,f,i,set,FS(),recs(),now,undefined,400).filter(o=>o.n!==n&&ok(o)),q=(hc&&C.find(o=>hc(o)))||C[0];
+    if(i>=0){const ml=P.meals[f],oth=dishesAt(P,f).filter(o=>o.n!==n),nb=nearOf(P,f),hc=homeCan(fd,MEAL(f)),ok=o=>inTime(o,set,fd)&&!offT(ml.t,o)&&seatOK(o,oth,nb)&&(!v||handOf([...L,o])<=v+5),C=candidates(P,f,i,set,FS(),recs(),now,undefined,400).filter(o=>o.n!==n&&ok(o)),q=(hc&&C.find(o=>hc(o)))||C[0];
       if(q){setDish(P,f,i,q.n,set,now);to=q.n}else if(ml.d.filter(isDish).length>1&&!isCook(set,fd)){ml.d.splice(i,1);to="-"}}
     batC=null;out.push(to&&to!=="-"?{n,k:"swap",t:`${dn(fd)}(${md(fd)}) ${MEALS[MEAL(f)]}에 새로 만들기에는 시간이 모자라 ${roJ(to)} 바꿨습니다.`,to}:to==="-"?{n,k:"drop",t:`${dn(fd)} 상에서 뺐습니다.`}:{n,k:"fresh",d:fd,t:`${dn(fd)}(${md(fd)}) ${MEALS[MEAL(f)]}에 만들어 먹는 것으로 바꿨습니다. 시간이 조금 더 걸립니다.`});
   }

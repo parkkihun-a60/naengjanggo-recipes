@@ -161,6 +161,8 @@ function batches(plan,set){
   }
   if(batC&&batC.p===plan&&batC.s===set)batC.m=m;return m;
 }
+// 요리하는 차례: 날짜, 그날 안에서는 아침 점심 저녁
+const bOrd=(a,b)=>a.c<b.c?-1:a.c>b.c?1:(x=>x(a)-x(b))(x=>x.uses[0]?.slice(0,10)===x.c?"bld".indexOf(x.uses[0][10]):3);
 const half=x=>Math.max(.5,Math.ceil(x*2-.3)/2);
 const cooksOn=(plan,set,date)=>Object.values(batches(plan,set)).filter(b=>b.c===date);
 

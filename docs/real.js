@@ -85,7 +85,7 @@ function realAdd(n){
 }
 const usedTxt=o=>{const L=Object.entries(o.U).filter(([n,g])=>g>.5);return L.length||o.used.length?[...L.map(([n,g])=>`${shortN(uidOf(n,o.r))} ${exTxt(haveId(n,recOf(o.r)||undefined),g)}`),...o.used.map(n=>n+" 다 씀")].join(", "):"집에 적어 둔 재료 중 쓴 것 없음"},uidOf=(n,r)=>haveId(n,recOf(r)||undefined);
 function realTips(k){
-  const M=new Set([...SH.O.map(e=>e.r),...SH.sel.map(x=>x.n)]),ev=eventsOn(S.set,DAY(k)).flatMap(e=>[e.feast,e.first,e.both]).filter(Boolean).flatMap(g=>g.slice(1).flat()),hc=homeCan(DAY(k)),L=[...ev,...(S.set.fav||[])].map(recOf).filter(r=>r&&!r.q),U=[];
+  const M=new Set([...SH.O.map(e=>e.r),...SH.sel.map(x=>x.n)]),ev=eventsOn(S.set,DAY(k)).flatMap(e=>[e.feast,e.first,e.both]).filter(Boolean).flatMap(g=>g.slice(1).flat()),hc=homeCan(DAY(k),MEAL(k)),L=[...ev,...(S.set.fav||[])].map(recOf).filter(r=>r&&!r.q),U=[];
   for(const r of L)if(!M.has(r.n)&&!U.includes(r)&&(!hc||hc(r)))U.push(r);return U.slice(0,4);
 }
 const REALSHEET={real(){
