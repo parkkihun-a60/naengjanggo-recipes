@@ -97,11 +97,13 @@ function spanEnd(){const now=today(),a=nextShop(S.set,addDays(now,1));if(!a)retu
 function wideEnd(){const e=spanEnd(),a=nextShop(S.set,addDays(today(),1));if(!a||a<=e)return "";const b=nextShop(S.set,addDays(a,1));return addDays(b||addDays(a,7),-1)}
 const buyFrom=()=>nextShop(S.set,addDays(today(),1))||today();
 const lateMeal=k=>DAY(k)===today()&&hourNow()>=MEND[MEAL(k)];
-function spanKeys(P,to,lock){
+// 구간 다음 날이 장보는 날이면 그날 아침도 이번에 산 재료로 먹는다. 그 끼니까지 함께 맞춘다
+const tailB=to=>{const d=addDays(to,1);return shopOf(S.set).length&&shopDay(S.set,d)?d+"b":""};
+function spanKeys(P,to,lock){const tb=tailB(to);
   const own=(k,e)=>P.own?.[k+"|"+e.r]&&!(recOf(e.r)&&wishNo(recOf(e.r),DAY(k),MEAL(k))),K=Object.keys(P.meals).sort().filter(k=>DAY(k)>=today()&&!P.ate[k]),
     fix=k=>P.meals[k].ez||lateMeal(k)||lock?.includes(k)||P.meals[k].ev||P.meals[k].d.some(e=>isDish(e)&&(P.cooked[bk(e)]&&e.st==="fresh"||own(k,e))),keep=new Set();
   for(const k of K)if(fix(k))for(const e of P.meals[k].d)if(isDish(e)&&e.st!=="stock")keep.add(bk(e));
-  return K.filter(k=>DAY(k)<=to&&!fix(k)&&!P.meals[k].d.some(e=>isDish(e)&&e.st==="fresh"&&keep.has(bk(e))));
+  return K.filter(k=>(DAY(k)<=to||k===tb)&&!fix(k)&&!P.meals[k].d.some(e=>isDish(e)&&e.st==="fresh"&&keep.has(bk(e))));
 }
 const wishUse=i=>!!wishOn()?.c.some(x=>x.k==="use"&&isIt(i,x.v));
 // 고기와 생선은 기한이 다가오면 얼려서 뒤에 쓸 수 있다
@@ -109,28 +111,35 @@ const iceTo=i=>{const z=i.exp>=today()&&!i.thaw&&FRZ[i.n]&&typeOf(S.set,i)!=="�
 const wonG=n=>PRICE[n]?priceOf(n)[0]/priceOf(n)[1]:8;
 // 그 요리를 만들 때까지 장을 볼 수 있나. 장보는 날 아침에 먹을 것은 아직 못 산 것으로 본다
 const canBuy=(b,shop)=>b.c>shop||b.c===shop&&!(b.uses[0]===shop+"b"&&shop>today());
-const buyPt=n=>Math.max(.3,Math.min(3,(PRICE[n]?priceOf(n)[0]:3000)/3000));
+const buyPt=n=>Math.max(.3,Math.min(3,(priceOf(n)?.[0]||3000)/3000));
+// 살 것 묶음 G: {재료(부위·종류): {n,k,g 쓸 양,K 쓰는 요리들}}. 같은 재료라도 종류가 안 맞으면 따로 산다
+function binOf(G,n,r){const K=KIND[n]?kindsOf(r,n):null;for(const id in G){const x=G[id];if(x.n===n&&(!K||!K.length||!x.k||K.includes(x.k)))return id}return K?.length?n+"#"+K[0]:n}
+// 하나를 사는 부담: 값 + 한 요리에만 쓰는 것 + 상하기 전에 못 쓰고 남는 몫. 여러 요리가 나눠 쓰면 가벼워진다
+function binPt(id,x,r){
+  const p=priceOf(id),n=bn(id);if(!p||!x.g)return [buyPt(id)+(x.K.size<2?.35:0),0];const raw=/^(고기|해산물)$/.test(ING[n]?.[0]),a=packFor(x.g,p[1],x.K.size<2&&r?flexOf(n,r):null),life=shelfD(id);
+  return [buyPt(id)+Math.min(2,a.left*p[0]/p[1]/1500)*(raw?.35:life>=21?.25:1)+(x.K.size<2?.35:0),a.left];
+}
 // 한 벌의 점수와 내용: 모자란 재료, 못 쓰고 남는 급한 재료, 겹침, 시간, 영양, 부탁
 // 만들어 둔 음식을 기한 안에 얼마나 먹게 짰나(0~가짓수)
 function madeHit(P,to){const now=today(),A={};for(const i of F)if(i.kind==="dish"&&i.exp>=now&&!isFrz(i)&&mealLike(i.n))A[i.n]=(A[i.n]||0)+i.por;const U={};for(const k in P.meals)if(DAY(k)>=now&&DAY(k)<=to&&!P.ate[k])for(const e of P.meals[k].d)if(e.st==="stock"&&A[e.r])U[e.r]=(U[e.r]||0)+weight(S.set,P,k)*mul(P.meals[k],e);return Object.keys(U).reduce((s,n)=>s+Math.min(1,U[n]/A[n]),0)}
 function spanScore0(P,to){
-  const now=today(),X=FSA().filter(i=>i.kind!=="dish"&&!isX(i)&&(i.from||now)<=to).map(i=>({n:i.n,i,g:i.g===undefined?perOf(i.n)||200:i.g,g0:i.g===undefined?perOf(i.n)||200:i.g,exp:i.exp,far:wishUse(i)?i.exp:iceTo(i),from:i.from||""})),shop=buyFrom(),B=Object.values(batches(P,S.set)).filter(b=>b.c>=now&&b.c<=to&&!P.cooked[b.key]).sort(bOrd),short=[],by={},used={},past=new Set(),by$={};let s=0,buy=new Set();
+  const now=today(),tb=tailB(to),X=FSA().filter(i=>i.kind!=="dish"&&!isX(i)&&(i.from||now)<=to).map(i=>({n:i.n,i,g:i.g===undefined?perOf(i.n)||200:i.g,g0:i.g===undefined?perOf(i.n)||200:i.g,exp:i.exp,far:wishUse(i)?i.exp:iceTo(i),from:i.from||""})),shop=buyFrom(),B=Object.values(batches(P,S.set)).filter(b=>b.c>=now&&(b.c<=to||b.uses[0]===tb)&&!P.cooked[b.key]).sort(bOrd),short=[],by={},used={},past=new Set(),by$={},G$={};let s=0,buy=new Set();
   // 오늘 이미 지난 끼니에 만든 것은 이제 바꿀 수 없으니, 모자라다고 세지 않는다
   {const M={};for(const k in P.meals)if(DAY(k)>=now)for(const e of P.meals[k].d)if(isDish(e)&&e.c===now)(M[bk(e)]=M[bk(e)]||[]).push(k);for(const q in M)if(M[q].every(lateMeal))past.add(q)}
   for(const b of B){const r=recOf(b.r);if(!r?.ing)continue;const E=new Set(essOf(r).flat()),all=[],can=canBuy(b,shop);let tot=0,mis=0;
     for(const [n,q,u] of r.ing){const g0=gramOf(n,q||0,u)*b.amt/(r.y||2);let g=g0*(P.fit?.[b.key]?.[n]??1);if(!g){if(g0){mis+=g0*.7;tot+=g0;all.push([n,0,g0])}continue}const w=g;tot+=w;all.push([n,P.fit?.[b.key]?.[n]??1,g0]);
       for(const x of X.filter(x=>x.n===n&&x.g>0&&x.far>=b.c&&!(x.from>b.c)&&kindOk(x.i,r)).sort((a,c)=>a.exp<c.exp?-1:1)){const t=Math.min(g,x.g);x.g-=t;g-=t;if(x.exp<b.c&&t>5)s-=1.2;if(t>0){(used[x.i.id]=used[x.i.id]||new Set()).add(b.r+"|"+b.c)}if(g<=w*.02)break}
-      if(g>w*.35){if(can){buy.add(n);(by$[b.key]=by$[b.key]||[]).push(n);continue}if(past.has(b.key))continue;mis+=g;if(E.has(n)&&g>w*.55){s-=30;short.push([b.r,n,b.c])}}}
+      if(g>w*.35){if(can){const id=binOf(G$,n,r),x=G$[id]=G$[id]||{n,k:kn(id),g:0,K:new Set(),r};x.g+=g;x.K.add(b.key);buy.add(id);(by$[b.key]=by$[b.key]||[]).push(id);continue}if(past.has(b.key))continue;mis+=g;if(E.has(n)&&g>w*.55){s-=30;short.push([b.r,n,b.c])}}}
     if(tot)s-=12*mis/tot;if(!can&&!past.has(b.key)&&tooThin(all,1))s-=25}
   const left=[],clr=!!P.wish?.c.some(c=>c.v==="clear");for(const x of X){const fz=typeOf(S.set,x.i)==="냉동"||x.i.nx;if(fz||x.from>now)continue;const d=diff(x.exp,addDays(to,1));if(d>2)continue;const f=x.g/x.g0,v=Math.max(.5,Math.min(3,wonG(x.n)*x.g0/2500));x.bad=f*v*(d<=0?1:.5)*(x.far>x.exp?ING[x.n]?.[0]==="해산물"?.75:.4:1);s-=f*v*(d<=0?14:7)*(x.far>x.exp?.45:1)*(clr?2:1);if(f>.35)left.push([idOf(x.i),x.g,x.exp])}
   const w=P.wish;let wp=0;const N={},wc=new Map(),fl={};
-  for(const k of Object.keys(P.meals).sort()){if(DAY(k)<now||DAY(k)>to||P.ate[k])continue;if(weak(P,k))s-=10;const D=dishesAt(P,k),nb=nearOf(P,k);s-=tableBad(P,S.set,k).length*12;
+  for(const k of Object.keys(P.meals).sort()){if(DAY(k)<now||DAY(k)>to&&k!==tb||P.ate[k])continue;if(weak(P,k))s-=10;const D=dishesAt(P,k),nb=nearOf(P,k);s-=tableBad(P,S.set,k).length*12;
     D.forEach((r,i)=>{s-=clash(r,D.slice(0,i))*.35+repeat(r,nb)*.22+(r.ing?.length?timePen(r,D.slice(0,i),S.set,k)*.5+kcalPen(r,S.set,k,P.meals[k].t)*.8:0);s-=(HP(r)?.na>1300?.8:0);N[r.n]=(N[r.n]||0)+1;{const f=famOf(r.n),d=DAY(k),q=P.meals[k].d.find(e=>e.r===r.n);if(f>=0&&f<28&&q?.st==="fresh"){const o=fl[f];if(o&&o[1]!==r.n){const g=diff(d,o[0]);s-=g<=1?1.6:g<=3?.7:0}fl[f]=[d,r.n]}}if(w){const p=wishPt(r,DAY(k),MEAL(k),wc);wp+=Math.max(-20,Math.min(18,p))}s+=learned(r)||S.set.did?.[r.n]?.3:0;s+=wayPt(r,S.set)*.12;s+=isFav(r,S.set)?1.5:0})}
   // 먼저 쓰자고 한 재료가 남으면 크게 깎는다
   if(w)for(const c of w.c)if(c.k==="use"){const L=X.filter(x=>isIt(x.i,c.v)),g0=L.reduce((a,x)=>a+x.g0,0),g=L.reduce((a,x)=>a+x.g,0);if(g0)s-=55*Math.max(0,g/g0-.1);by[c.v]={g0,g,id:L[0]&&idOf(L[0].i)}}
   if(w)for(const c of w.c)if(c.k==="want"&&!B.some(b=>recOf(b.r)&&wHit(c,recOf(b.r))))s-=40;
   for(const n in N)if(N[n]>2)s-=(N[n]-2)*3;
-  if(w?.c.some(x=>x.v==="made"))s+=madeHit(P,to)*10;s+=wp*.6-(shop<=to&&!bought()?[...buy].reduce((a,n)=>a+buyPt(n),0)*3:buy.size*.35);return {s,short,left,by,buy:buy.size,buys:by$,X};
+  if(w?.c.some(x=>x.v==="made"))s+=madeHit(P,to)*10;s+=wp*.6-(shop<=to&&!bought()?[...buy].reduce((a,n)=>a+binPt(n,G$[n],G$[n].r)[0],0)*2.6:buy.size*.35);return {s,short,left,by,buy:buy.size,buys:by$,bins:G$,X};
 }
 const nearMine=()=>[...F.filter(i=>i.kind!=="dish"&&i.buy>=addDays(today(),-3)),...S.orders.flatMap(x=>x.items)].map(i=>i.n.includes("#")?i.n:i.n+(i.kd?"#"+i.kd:""));
 // 다음 장보기 전까지는 집에 있는 재료로 되게 맞추고, 모자란 양을 적어 둔다
@@ -222,18 +231,23 @@ async function tuneSpan(o={}){
   if(best){const sk=new Set(),t1=Date.now();for(let i=0;i<24&&id===TUNE&&Date.now()-t1<(o.ms||4000);i++){let h=null;try{h=withRecs(()=>climbOne(best,to,o.lock,sk))}catch(e){console.error("climb",e);break}
     if(h){best=h;h.up=1}else if(!best.sc?.X.some(x=>x.bad>.12&&!sk.has(x.i.id)))break;o.say?.(n,n);await new Promise(z=>setTimeout(z,0))}
     const ss=new Set(),t2=Date.now();for(let i=0;i<10&&id===TUNE&&Date.now()-t2<3000;i++){let h=null;try{h=withRecs(()=>climbShort(best,to,o.lock,ss))}catch(e){console.error("short",e);break}if(!h)break;best=h;h.up=1;await new Promise(z=>setTimeout(z,0))}
-    const sb=new Set(),t4=Date.now();for(let i=0;i<40&&!bought()&&id===TUNE&&Date.now()-t4<(o.ms||4000);i++){let h=null;try{h=withRecs(()=>climbBuy(best,to,o.lock,sb))}catch(e){console.error("buy",e);break}if(!h)break;if(!h.skip){best=h;h.up=1}await new Promise(z=>setTimeout(z,0))}
+    const sb=new Set(),t4=Date.now();for(let i=0;i<60&&!bought()&&id===TUNE&&Date.now()-t4<(o.ms||4000);i++){let h=null;try{h=withRecs(()=>climbBuy(best,to,o.lock,sb))}catch(e){console.error("buy",e);break}if(!h)break;if(!h.skip){best=h;h.up=1}await new Promise(z=>setTimeout(z,0))}
     // 바꾼 요리의 양을 집에 있는 만큼으로 맞춘다. 그러다 더 나빠지면 두고 간다
     if(best.up&&id===TUNE){const keep=S.plan;try{const Q=S.plan=cp(best.P);fitTo(Q,to);tail(Q);thicken(Q,to,o.lock);const z=spanScore(Q,to);if(z.s>=spanScore(best.P,to).s-2)best={...best,P:Q,sc:z}}catch(e){console.error("fit",e)}finally{S.plan=keep}}
     if(id===TUNE&&best.P){const keep=S.plan;try{S.plan=best.P=cp(best.P);tail(best.P);withRecs(()=>{thicken(best.P,to,o.lock);unmix()});
       // 빈 끼니를 채우면서 새로 모자라게 된 것도 한 번 더 고친다. 뒷정리까지 해 본 뒤 나아졌을 때만 쓴다
       {const s3=new Set(),t3=Date.now();for(let i=0;i<8&&Date.now()-t3<3000;i++){const sc=spanScore(best.P,to);if(!sc.short.length)break;let h=null;try{h=withRecs(()=>climbShort({P:best.P,s:sc.s,sc},to,o.lock,s3))}catch(e){console.error("short2",e)}if(!h)break;const old=best.P;S.plan=cp(h.P);tail(S.plan);withRecs(()=>{thicken(S.plan,to,o.lock);unmix()});const z=spanScore(S.plan,to);if(z.short.length<sc.short.length&&z.s>sc.s-1)best.P=S.plan;else S.plan=best.P=old}}
-      {const L=(o.lock||[]).filter(k=>best.P.meals[k]),w0=cp(best.P.meals);polish(addDays(today(),1),12);spread0({lock:o.lock});polish(addDays(today(),1),12);holdMeals(best.P,w0,L)}for(const q of lk)delete best.P.own?.[q];best.sc=spanScore(best.P,to)}finally{S.plan=keep}}}
+      {const L=(o.lock||[]).filter(k=>best.P.meals[k]),w0=cp(best.P.meals);polish(addDays(today(),1),12);spread0({lock:o.lock});polish(addDays(today(),1),12);holdMeals(best.P,w0,L)}
+      // 뒷정리로 들어온 요리 가운데 집에 없는 재료가 드는 것을 한 번 더 바꾼다
+      if(!bought()){const sk=new Set(),t6=Date.now();let sc=spanScore(best.P,to),b={P:best.P,s:sc.s,sc};for(let i=0;i<8&&sc.short.length&&id===TUNE&&Date.now()-t6<2500;i++){const h=withRecs(()=>climbShort(b,to,o.lock,sk));if(!h)break;b=h;S.plan=b.P;sc=b.sc;await new Promise(z=>{S.plan=keep;setTimeout(z,0)})}S.plan=best.P=b.P}
+      // 뒷정리로 들어온 요리 때문에 살 것이 늘었으면 한 번 더 줄인다
+      if(!bought()){const sk=new Set(),t5=Date.now();let b={P:best.P,s:0};for(let i=0;i<40&&id===TUNE&&Date.now()-t5<2500;i++){const h=withRecs(()=>climbBuy(b,to,o.lock,sk));if(!h)break;if(!h.skip)b=h;S.plan=b.P;if(i%3===2)await new Promise(z=>{S.plan=keep;setTimeout(z,0)});}S.plan=best.P=b.P}
+      for(const q of lk)delete best.P.own?.[q];best.sc=spanScore(best.P,to)}finally{S.plan=keep}}}
   return id===TUNE&&best?{...best,...(best.sc?{short:best.sc.short,left:best.sc.left,by:best.sc.by}:{}),s0,to,base}:null;
 }
 // 식단을 새로 짠 뒤: 화면은 바로 보여 주고, 뒤에서 몇 벌을 더 짜 보아 훨씬 나은 것이 있으면 바꾼다
 // 짜는 방법이 크게 바뀐 판. 새 판을 처음 열면 한 번 처음부터 다시 맞춰 본다(이미 주문했거나 담은 것이 있으면 그대로)
-const RTV=93;
+const RTV=94;
 let bgT=0,bgMode=0,touchT=0;for(const t of ["pointerdown","keydown","scroll"])document.addEventListener(t,()=>{touchT=Date.now()},{passive:true,capture:true});
 // touch: 새로 짜지 않고, 급한 재료를 쓰거나 재료가 많이 없는 메뉴만 바꾼다(앱을 열 때와 재료를 넣은 뒤)
 function tuneSoon(touch=0,ms=500){bgMode=bgT&&bgMode===1?1:touch===3?3:touch?2:1;clearTimeout(bgT);bgT=setTimeout(tuneBg,ms)}
@@ -250,7 +264,10 @@ async function tuneBg(){
   const only=bgMode===3,touch=only||bgMode===2;if(touch&&(SH||document.querySelector("dialog[open]"))){bgT=setTimeout(tuneBg,1500);return}bgT=0;const sg=fsig();if(touch&&!only&&(S.plan.quiet===today()||S.plan.tsig===sg))return;
   if(window.NOTUNE||FS().filter(i=>i.kind!=="dish"&&!isX(i)&&i.exp>=today()).length<8||SH?.t==="wish")return;
   if(touch)S.plan.tsig=sg;   // 냉장고가 그대로면 앱을 열 때마다 다시 바꾸지 않는다
-  const j=JSON.stringify(S.plan),op=touch?{n:2,touch:1,ms:3000}:{n:6};let r=only?{P:S.plan,s:0,s0:0,to:spanEnd()}:await tuneSpan(op);if(!r||SH?.t==="wish"||JSON.stringify(S.plan)!==j)return;if(r.s<r.s0+4)r.P=S.plan;
+  const j=JSON.stringify(S.plan),op=touch?{n:2,touch:1,ms:3000}:{n:6};
+  // 장바구니에 담기 시작했으면, 장보는 날부터의 메뉴는 담은 재료에 맞춘 것이므로 그대로 둔다
+  {const nx=bought()&&nextShop(S.set,addDays(today(),1));if(nx)op.lock=Object.keys(S.plan.meals).filter(k=>DAY(k)>=nx&&k!==nx+"b")}
+  let r=only?{P:S.plan,s:0,s0:0,to:spanEnd()}:await tuneSpan(op);if(!r||SH?.t==="wish"||JSON.stringify(S.plan)!==j)return;if(r.s<r.s0+4)r.P=S.plan;
   // 이어서 장본 뒤 한 주: 그때까지 남아 기한이 오는 재료를 먼저 쓰고, 새로 살 것은 적은 쪽으로 고른다. 앞 구간은 그대로 둔다
   {const w=await wideRun(r.P,op);if(JSON.stringify(S.plan)!==j||SH?.t==="wish")return;if(w)r=w}if(r.P===S.plan){if(!touch)S.set.rt=RTV;return}
   // 누르거나 넘기는 중이면 손을 뗀 뒤에 바꾼다
@@ -291,18 +308,18 @@ function climbShort(best,to,lock,skip){
 }
 // 그 요리 하나 때문에 새로 사야 하는 것이 많으면, 집에 있거나 이미 사기로 한 재료로 되는 요리로 바꿔 본다. 전체가 나아질 때만
 function climbBuy(best,to,lock,skip){
-  const keep=S.plan,now=today(),P=best.P,sc=best.sc||(best.sc=spanScore(P,to)),cnt={},rem={};for(const k in sc.buys)for(const n of new Set(sc.buys[k]))cnt[n]=(cnt[n]||0)+1;for(const y of sc.X)if(y.g>0)rem[y.n]=(rem[y.n]||0)+y.g;
-  const cost=k=>[...new Set(sc.buys[k])].reduce((a,n)=>a+(cnt[n]===1?buyPt(n):.15),0),w=people1(),key=Object.keys(sc.buys).filter(k=>!skip.has(k)&&cost(k)>=.9).sort((a,b)=>cost(b)-cost(a))[0];if(!key)return null;skip.add(key);
+  const keep=S.plan,now=today(),P=best.P,sc=best.sc||(best.sc=spanScore(P,to)),G=sc.bins,sp={},rem={};for(const id in G)sp[id]=binPt(id,G[id],G[id].r);for(const y of sc.X)if(y.g>0)rem[y.n]=(rem[y.n]||0)+y.g;
+  const cost=k=>[...new Set(sc.buys[k])].reduce((a,n)=>a+(G[n].K.size===1?sp[n][0]:.15),0),w=people1(),key=Object.keys(sc.buys).filter(k=>!skip.has(k)&&cost(k)>=.6).sort((a,b)=>cost(b)-cost(a))[0];if(!key)return null;skip.add(key);
   try{
     S.plan=P;const c=key.slice(0,10),name=key.slice(11),k=spanKeys(P,to,lock).find(k=>P.meals[k].d.some(e=>isDish(e)&&e.st!=="stock"&&bk(e)===key&&!P.own?.[k+"|"+e.r]));if(!k||P.meals[k].ev||P.wish?.c.some(x=>/^(want|use)$/.test(x.k)&&recOf(name)&&wHit(x,recOf(name))))return {skip:1};
-    const i=P.meals[k].d.findIndex(e=>isDish(e)&&bk(e)===key),miss=r=>(r.ing||[]).reduce((a,[n,q,u])=>{const g=gramOf(n,q||0,u)*w/(r.y||2);return a+(!g||(rem[n]||0)>=g*.6?0:cnt[n]?.25:buyPt(n))},0),old=cost(key),L=candidates(P,k,i,S.set,FS(),recs(),now,undefined,160).filter(r=>r.ing?.length&&!wishNo(r,c,MEAL(k))).map((r,j)=>({r,m:miss(r)+j*.012})).filter(x=>x.m<old-.3).sort((a,b)=>a.m-b.m).slice(0,7);
-    let hit=null;for(const {r} of L){const Q=S.plan=cp(P);setDish(Q,k,i,r.n,S.set,now);const z=spanScore(Q,to);if(z.s>sc.s+1.5&&z.short.length<=sc.short.length&&(!hit||z.s>hit.sc.s))hit={P:Q,s:best.s+z.s-sc.s,sc:z};S.plan=P}
+    const i=P.meals[k].d.findIndex(e=>isDish(e)&&bk(e)===key),miss=r=>(r.ing||[]).reduce((a,[n,q,u])=>{const g=gramOf(n,q||0,u)*w/(r.y||2);if(!g||(rem[n]||0)>=g*.6)return a;const id=binOf(G,n,r),x=G[id];return a+(x&&!(x.K.size===1&&x.K.has(key))?sp[id][1]>=g*.88?0:.25:binPt(id,{g,K:new Set([1])},r)[0])},0),old=cost(key),L=candidates(P,k,i,S.set,FS(),recs(),now,undefined,200).filter(r=>r.ing?.length&&!wishNo(r,c,MEAL(k))).map((r,j)=>({r,m:miss(r)+j*.01})).filter(x=>x.m<old-.2).sort((a,b)=>a.m-b.m).slice(0,10);
+    let hit=null;for(const {r} of L){const Q=S.plan=cp(P);setDish(Q,k,i,r.n,S.set,now);const z=spanScore(Q,to);if(z.s>sc.s+1&&z.short.length<=sc.short.length&&(!hit||z.s>hit.sc.s))hit={P:Q,s:best.s+z.s-sc.s,sc:z};S.plan=P}
     return hit||{skip:1};
   }finally{S.plan=keep}
 }
 const mealSay=ml=>(ml?.d||[]).filter(isDish).map(e=>e.r).join(", ");
 // 바뀌는 끼니 목록
-function spanDiff(a,b,to){return [...new Set([...Object.keys(a.meals),...Object.keys(b.meals)])].filter(k=>DAY(k)>=today()&&DAY(k)<=to&&!a.ate[k]&&!lateMeal(k)).sort((x,y)=>DAY(x)<DAY(y)?-1:DAY(x)>DAY(y)?1:"bld".indexOf(MEAL(x))-"bld".indexOf(MEAL(y))).map(k=>({k,a:mealSay(a.meals[k]),b:mealSay(b.meals[k])}))}
+function spanDiff(a,b,to){return [...new Set([...Object.keys(a.meals),...Object.keys(b.meals)])].filter(k=>DAY(k)>=today()&&(DAY(k)<=to||k===tailB(to))&&!a.ate[k]&&!lateMeal(k)).sort((x,y)=>DAY(x)<DAY(y)?-1:DAY(x)>DAY(y)?1:"bld".indexOf(MEAL(x))-"bld".indexOf(MEAL(y))).map(k=>({k,a:mealSay(a.meals[k]),b:mealSay(b.meals[k])}))}
 // ───── 화면 ─────
 function wishEx(){
   const now=today(),L=F.filter(i=>i.kind!=="dish"&&!isX(i)&&!i.nx&&typeOf(S.set,i)!=="냉동"&&i.exp>=now&&ING[i.n]&&!/^(대파|마늘|양파|생강|쪽파)$/.test(i.n)&&recs().some(r=>r.ing?.some(x=>x[0]===i.n))).sort((a,b)=>a.exp<b.exp?-1:1),N=[...new Set(L.map(i=>nmI(i).replace(/\([^)]*\)/g,"")))].slice(0,2);

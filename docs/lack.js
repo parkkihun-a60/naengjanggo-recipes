@@ -29,17 +29,19 @@ function autoSub(plan,set,F,recs,now){
       const S1=subsOf(n,r0,set,L);let ch=lackPick(n,r0,S1,x=>leftOn(F,x,b.c)!==null);if(ch==="m"){if(!S1.length)continue;ch="s:"+S1[0]}const o=plan.sub=plan.sub||{};(o[b.key]=o[b.key]||{})[n]=ch==="x"?"":ch.slice(2)}
   }
 }
+// 바꾼 요리 때문에 새로 살 것의 부담. 비싼 고기를 새로 사는 메뉴보다 집에 있거나 싼 것으로 되는 메뉴가 먼저
+const wonM=L=>L.reduce((a,n)=>a+Math.max(1.2,Math.min(6,(priceOf(n)?.[0]||3000)/2000)),0);
 function planLack(plan,set,F,recs,now,T,L0,D={},A={},inBuy=[],KY=null){
   // KY: {재료: 이 부위를 쓰는 묶음들}. 있으면 그 요리만 바꾸고, 재료 전체를 없는 것으로 치지 않는다
   const L=[...new Set(L0.map(bn))];inBuy=inBuy.map(bn);
-  const P=JSON.parse(JSON.stringify(plan)),lines=[],B=Object.values(batches(P,set)).filter(b=>b.c>=now&&b.c>=T.from&&b.c<=T.to&&!P.cooked[b.key]).sort((a,b)=>a.c<b.c?-1:1),have=n=>leftOn(F,n,T.from)!==null||inBuy.includes(n)&&!L.includes(n);
+  const P=JSON.parse(JSON.stringify(plan)),lines=[],day=b=>!T.rng&&!T.each&&b.c>now&&b.uses[0]===b.c+"b"&&(isCut(set,b.c)||shopOf(set).length&&shopDay(set,b.c))?addDays(b.c,-1):b.c,B=Object.values(batches(P,set)).filter(b=>b.c>=now&&day(b)>=T.from&&day(b)<=T.to&&!P.cooked[b.key]).sort((a,b)=>a.c<b.c?-1:1),have=n=>leftOn(F,n,T.from)!==null||inBuy.includes(n)&&!L.includes(n);
   P.out=P.out||{};for(const n of L)if(!KY?.[n])P.out[n]=T.to;const used=new Set(Object.values(P.meals).flatMap(m=>m.d.map(e=>e.r)));
   for(const b of B){
     const r=recs.find(x=>x.n===b.r);if(!r?.ing)continue;const r0={...r,ing:ingB(P,b.key,r)},X=L.filter(n=>r0.ing.some(x=>x[0]===n)&&(!KY?.[n]||KY[n].includes(b.key)));if(!X.length)continue;
     const tk=new Set(),it=X.map(n=>{const S1=subsOf(n,r0,set,L),ch=D[n+"|"+b.key]||lackPick(n,r0,S1.filter(t=>!tk.has(t)),have);if(ch[0]==="s")tk.add(ch.slice(2));return {n,S1,ch}}),l={key:b.key,r:b.r,c:b.c,it,to:"",more:[],alts:0};
     if(it.some(i=>i.ch==="m")){
       const k=b.uses.find(u=>P.meals[u]?.d.some(e=>isDish(e)&&bk(e)===b.key)),i=k?P.meals[k].d.findIndex(e=>isDish(e)&&bk(e)===b.key):-1;
-      const C=i<0?[]:candidates(P,k,i,set,F,recs,now,undefined,60).filter(x=>x.ing&&!used.has(x.n)&&!x.ing.some(([m])=>L.includes(m)&&leftOn(F,m,b.c)===null)).map((x,j)=>({x,m:[...new Set(x.ing.map(y=>y[0]))].filter(m=>!have(m)),j:j+(pro(r)&&!pro(x)?30:0)})).sort((a,b)=>a.m.length*2+a.j*.12-b.m.length*2-b.j*.12).slice(0,6);
+      const C=i<0?[]:candidates(P,k,i,set,F,recs,now,undefined,60).filter(x=>x.ing&&!used.has(x.n)&&!x.ing.some(([m])=>L.includes(m)&&leftOn(F,m,b.c)===null)).map((x,j)=>({x,m:[...new Set(x.ing.map(y=>y[0]))].filter(m=>!have(m)),j:j+(pro(r)&&!pro(x)?30:0)})).sort((a,b)=>wonM(a.m)+a.j*.12-wonM(b.m)-b.j*.12).slice(0,6);
       if(C.length){const c=C[(A[b.key]||0)%C.length];l.to=c.x.n;l.more=c.m;l.alts=C.length;used.add(c.x.n);setDish(P,k,i,c.x.n,set,now);if(P.meals[k].ev){delete P.meals[k].ev;P.force[k]=P.meals[k].t}}
       else for(const y of it)if(y.ch==="m"){y.ch=y.S1.length?"s:"+y.S1[0]:"k";y.none=1}
     }

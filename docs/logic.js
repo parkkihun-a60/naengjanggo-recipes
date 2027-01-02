@@ -632,6 +632,9 @@ function packFit(plan,set,F,recs,now){const HV={};
       if(!any&&!e.main&&!e.use&&e.B.length<3&&e.cat==="채소"&&shelfD(e.n)<21&&need<=per*.25&&!(set.buyall||[]).includes(e.n)){
         e.skip=1;e.sw=(SWAP[e.n]||[]).find(x=>Object.values(I).some(y=>y.n===x&&!y.skip&&!y.bad)&&!av.some(w=>x.includes(w.replace(/[@=]/g,""))))||"";continue}
       if(!any&&!e.main&&!e.use&&SWAPS[e.n]&&need<=per*.08&&!e.baby&&!(set.buyall||[]).includes(e.n)){e.skip=1;e.sw=SWAPS[e.n];continue}
+      // 올리브 3알, 옥수수 한 숟갈처럼 한 요리에 조금 얹는 것은 새로 뜯어 사지 않고 뺀다. 요리의 중심이거나 반죽, 걸쭉하게 하는 데 쓰는 것은 그대로 산다
+      if(!any&&!e.use&&!e.baby&&e.B.length===1&&need<=per*.2&&!/^(고기|해산물)$/.test(e.cat)&&!/가루|전분|밀가루|박력|중력|강력|달걀|우유|두부|면$|쌀|떡|빵/.test(e.n)&&!(set.buyall||[]).includes(e.n)){
+        const r=recs.find(x=>x.n===e.B[0].r);const K=e.B[0].key,few=Object.values(I).filter(y=>y!==e&&!y.bad&&y.B.some(b=>b.key===K)&&(y.skip||y.cat==="채소"&&!y.main&&y.g<=y.p[1]*.25)).length;if(r&&!few&&!r.n.includes(e.n)&&shareOf(r,e.n)<=.08&&!(typeof essOf==="function"&&essOf(r).some(g=>g.length===1&&g[0]===e.n))){e.skip=1;e.sw="";continue}}
       if(any){e.f=null;const g=(e.baby||0)+e.B.reduce((s,b,i)=>s+b.g*(lk[i]>0?lk[i]:lk[i]===0?0:1),0);if(!g){e.skip=1;e.sw="";continue}Object.assign(e,packFor(Math.max(per*.2,g-(e.hs||0)),per,null),{f:1,lk:1,g})}
       else{let a=packFor(need,per,e.use?null:e.fx);
         if(e.baby&&a.f!==1){const fam=e.g-e.baby,f=(a.k*per-e.baby)/fam;a=fam>e.g*.2&&f>=e.fx[0]&&f<=e.fx[1]?{...a,f}:packFor(need,per,null)}   // 아기 몫은 그대로 두고 식구 요리에서만 양을 맞춘다

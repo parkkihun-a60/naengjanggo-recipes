@@ -18,6 +18,13 @@ function dayUse(s){
   const D={};for(const [L,home] of [[s.buy,0],[s.have,1],[s.old,1],[s.skip,2]])for(const e of L)for(const x of usRows(e)){const d=D[x.c]=D[x.c]||{},m=d[x.key||x.r]=d[x.key||x.r]||{...x,L:[]};m.L.push({e,q:x.q,home})}
   const o="bld";return Object.keys(D).sort().map(c=>`<b class="gh">${c===today()?"오늘 ":""}${W[dow(c)]}요일 <small>${md(c)}</small></b>`+Object.values(D[c]).sort((a,b)=>o.indexOf(a.k?.slice(-1))-o.indexOf(b.k?.slice(-1))).map(m=>`<div class="dm"><div class="dmh"><span class="ud">${m.baby?"아기":usMeal(m)}</span><b>${esc(m.r)}</b>${m.n>1?`<small>${m.n}끼분</small>`:""}</div><div class="dml">${m.L.sort((a,b)=>a.home-b.home).map(({e,q,home})=>`<span class="${home?"hm":""}" style="--c:var(--${catVar(e.cat)})"><i class="dot"></i>${esc(showN(e.name))} <b>${q>0?usAmt(e.name,q,e.u):"적당히"}</b>${home===1?" 집에 있음":home===2?" 안 사도 됨":""}</span>`).join("")}</div></div>`).join("")).join("");
 }
+// 한 요리 때문에만 사는 것: 대신하거나 빼거나 메뉴를 바꿔 안 살 수 있다. 고기와 생선은 그 요리의 중심이라 뺀다
+const soloList=t=>t.each?[]:t.s.buy.filter(e=>!e.ev&&!e.baby&&!e.xs&&e.w&&!S.checks[t.pre+e.name]&&!S.checks["#"+t.pre+e.name]&&!/^(고기|해산물)$/.test(e.cat)&&new Set((e.us||[]).filter(x=>!x.cut).map(x=>x.key)).size===1).sort((a,b)=>b.w[0]-a.w[0]);
+const manyN=t=>t.s.buy.filter(e=>new Set((e.us||[]).filter(x=>!x.cut).map(x=>x.key)).size>1).length;
+function soloBox(t){
+  const L=soloList(t);if(!L.length)return "";
+  return `<div class="opt"><b>한 요리 때문에만 사는 것</b><span class="note">${manyN(t)>=t.s.buy.length/2?`살 것 ${t.s.buy.length}가지 가운데 ${manyN(t)}가지는 여러 요리에 나눠 씁니다. 아래는 한 요리에만 씁니다.`:""} 더 줄이고 싶으면 <b style="white-space:nowrap">안 사기</b>를 누르세요.</span>${L.slice(0,5).map(e=>`<div class="row"><span class="grow">${esc(shortN(e.name))} <small class="note">${e.w[0].toLocaleString()}원 · ${esc(e.us.find(x=>!x.cut)?.r||"")}</small></span><button class="mini" data-act="nobuy" data-p="${esc(t.pre)}" data-n="${esc(e.name)}" aria-label="${esc(shortN(e.name))} 안 사기">안 사기</button></div>`).join("")}</div>`;
+}
 const useTabs=()=>`<div class="chips utab">${chip(S.set.shopBy!=="day","shopby",'data-v=""',"재료별")}${chip(S.set.shopBy==="day","shopby",'data-v="day"',"날짜·메뉴별")}</div>`;
 // ───── 기한 챙기기 ─────
 // 기한이 다 돼 가는 것마다 언제 어느 요리에 쓸 예정인지, 그때까지 버티는지 보고, 얼렸는지·멀쩡한지·버렸는지를 사람이 눌러 적는다
