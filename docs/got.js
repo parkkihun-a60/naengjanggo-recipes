@@ -58,6 +58,9 @@ let gotNames=null;
 function gotId(name){
   if(/부침가루|튀김가루|부침믹스/.test(name.replace(/\s/g,"")))return "";   // 밀가루가 아니라 양념 칸에 두는 것
   if(/대구 ?(?:순살|필렛|필레|토막|손질|탕용)|(?:순살|손질|생) ?대구(?![가-힣])/.test(name)&&!/머리|막창|곱창|만두/.test(name))return "대구살";
+  if(/새[막먁]|꼬[먁맥]|벌교/.test(name.replace(/\s/g,""))&&!/무침|비빔밥|통조림/.test(name))return "꼬막";
+  {const m=meatOf(name);if(m)return m;if(/닭.*(?:수비드|페퍼|스팀|갈릭|큐브|소시지|볼(?=\d|$))|수비드.*닭|닭발/.test(name.replace(/\s/g,"")))return ""}   // 익혀 나온 닭가슴살은 재료로 넣지 않는다
+  name=name.replace(/진주햄|행복한콩/g," ");if(/어묵/.test(name.replace(/\s/g,""))&&/치즈|새우|맛살|고추|깻잎|야채|채소/.test(name))name=name.replace(/치즈(?:듬뿍)?|새우|맛살|고추|깻잎|야채|채소/g," ");
   // 고기는 짐승 이름을 먼저 본다: "돼지고기 뒷다리 다짐육"은 다짐육, "한우 불고기용 앞다리"는 소고기, "닭갈비"는 닭고기
   {const f=name.replace(/\s/g,"");
     if(/다짐육|다진(?:돼지|소고기|한우|한돈|고기)|민찌/.test(f)&&!/마늘|생강|닭|오리|양고기|칠면조|만두|떡갈비|볶음|소스/.test(f))return "다짐육"+(/한돈|돼지|돈육/.test(f)?"#돼지":/한우|소고기|쇠고기|우육|와규|호주|미국/.test(f)?"#소":"");
@@ -72,7 +75,7 @@ function gotId(name){
   if(!n){gotNames=gotNames||[...new Set([...Object.keys(PRICE),...recs().flatMap(r=>(r.ing||[]).map(x=>x[0]))])].filter(x=>x.length>1).sort((a,b)=>b.length-a.length);n=/소스|드레싱|과자|스낵/.test(f)?"":gotNames.find(x=>f.includes(x.replace(/\s/g,"")))||""}
   if((!n||n==="나물")&&/[가-힣]{3}/.test(f)){let b=null;for(const [t,k,q] of TJ){if(t.length<3)continue;for(const w of s.split(" ").concat(f.slice(-t.length))){const d=dist(jamo(w),q,2);if(d<=(t.length>3?2:1)&&(!b||d<b[1]))b=[k,d]}}n=b?b[0]:n==="나물"?"":n}
   if(!n||!KIND[n])return n;
-  const K=Object.entries(KIND[n]),k=K.find(([k,v])=>v[2].test(name)&&!v[3].test(name));return k?n+"#"+k[0]:n;
+  const F0=name.replace(/\s/g,""),K=Object.entries(KIND[n]),k=K.find(([k,v])=>(v[2].test(name)||v[2].test(F0))&&!v[3].test(name)&&!v[3].test(F0));return k?n+"#"+k[0]:n;
 }
 // 파는 포장의 흔한 무게. 값으로 어림할 때 가장 가까운 것에 맞춘다
 const PSIZES=[50,80,100,120,150,180,200,250,300,340,350,400,500,600,700,800,900,1000,1200,1500,1800,2000,2500,3000,5000,10000];
@@ -346,6 +349,7 @@ function lackMust(){
   for(const b of Object.values(batches(S.plan,S.set))){if(b.c<now||b.c>to||S.plan.cooked[b.key]||b.uses.every(k=>S.plan.ate[k]||DAY(k)===now&&h>={b:10,l:15,d:21}[MEAL(k)]))continue;const r=recOf(b.r);if(!r?.ing)continue;const no=essOf(r).filter(g=>!g.some(n=>leftOn(X,n,addDays(b.c,-graceOf(n)),1,r)!==null||S.plan.sub?.[b.key]?.[n]!==undefined));if(!no.length){const ft=S.plan.fit?.[b.key]||{},off=tooThin(r.ing.map(([n,q,u])=>[n,S.plan.sub?.[b.key]?.[n]?1:ft[n]??1,gramOf(n,q||0,u)]),1);if(off)out.push([b.r,"빠지는 재료가 많음"]);continue}if(no.length)out.push([b.r,no.map(g=>g.join("·")+(X.some(i=>g.includes(i.n)&&i.kind!=="dish")?" 기한 전에 못 씀":" 없음")).join(", ")])}
   return out;
 }
+const L0ocr=o=>!!o.pic;   // 폰 안에서 읽은 글자는 이름이 부정확해 상품 이름으로 적어 두지 않는다
 function gotDo(){
   if(SH.fit)return fitDo();
   const o=SH,on=o.items.filter(x=>x.on&&x.n),now=today();if(!on.length)return;{const f=keepAll(),sh={...o,busy:0};gotUndo=()=>{f();return sh}}
@@ -353,7 +357,7 @@ function gotDo(){
   for(const m of o.miss)if(o.home.includes(m.n))addItem(haveNow(m.n,m.c));
   S.orders=S.orders.filter(x=>!o.old.includes(x.id));
   const got=o.due<=now,items=on.map(x=>({n:x.n,raw:x.raw,cat:gotCat(x.n),cold:1,fz:0,g:x.g||0,q:(x.g?amtTxt(x.n,x.g):x.q+"개"),won:x.won,pw:x.won,...(x.est?{nl:1}:{})}));
-  learnPaid(items,0,stN());
+  learnPaid(items,0,stN());for(const x of on)bhAdd(x.n,x.raw.split(", ")[0],x.est||L0ocr(o));
   const T=tripList().find(t=>t.pre===o.pre);if(T)for(const e of T.s.buy)if(on.some(x=>bn(x.n)===bn(e.name))){delete S.checks[T.pre+e.name];delete S.checks["~"+T.pre+e.name]}
   const ord={id:newId("o"),st:stN(),at:now,due:o.due<now?now:o.due,items,...(o.from&&o.from<=o.due?{tr:o.from}:{})},to=o.to&&o.to>=o.due?o.to:addDays(o.due,6);S.orders.push(ord);
   const res=fitPlan(S.plan,S.set,FS(),recs(),now,ord.due,to,items.map(i=>i.n),hourNow());S.plan.gotTo=to;
@@ -372,23 +376,27 @@ async function readOrder(pics,say){
 // 양을 고칠 때 보여 줄 크기: 지금 양과 보통 포장에 가까운 것들
 function gotSizes(x){const b=bn(x.n),c=CU[b],per=perOf(x.n)||perOf(b)||300,m=x.g1||per;if(c&&c[1]>=30&&!/^(고기|해산물|두부·콩)$/.test(ING[b]?.[0])||b==="달걀"){const N=b==="달걀"?[6,10,15,20,30]:[1,2,3,4,5,6,8,10],u=c?.[1]||52,k=m/u;return N.map(n=>Math.round(n*u)).sort((a,b)=>Math.abs(Math.log(a/m))-Math.abs(Math.log(b/m))).slice(0,6).sort((a,b)=>a-b)}
   return [...new Set([per,...PSIZES.filter(g=>g<=5000).sort((a,b)=>Math.abs(Math.log(a/m))-Math.abs(Math.log(b/m))).slice(0,6)])].sort((a,b)=>a-b)}
+const gotMeat=x=>!!KIND[x.n]&&/^(돼지고기|소고기|닭고기|다짐육)$/.test(x.n),gotAsk=([x])=>x.on&&(x.est||x.chk||gotMeat(x));   // 부위를 모르는 고기
 function gotRow(x,i){
   const open=x.op??!!(x.on&&x.est),c=CU[bn(x.n)],w=g=>{const a=amtTxt(x.n,g);return c&&!/g$/.test(a)&&a!=="조금"?`${a} <small>${gTxt(g)}</small>`:gTxt(g)},many=x.q>1;
-  return `<div class="gotr"><label class="grow"><input type="checkbox" data-got1="${i}" ${x.on?"checked":""}><span><b>${esc(showN(x.n))}</b>${x.on&&x.est?' <span class="pill warn">양 확인</span>':""}<br><small class="note">${esc(x.raw)}${x.won?` · ${x.won.toLocaleString()}원`:""}</small></span></label>${x.g?`<button class="mini" data-act="gotop" data-i="${i}" aria-expanded="${open}" aria-label="${esc(shortN(x.n))} 양 고치기">${many&&!x.mix?`${gTxt(Math.round(x.g1))} × ${x.q}`:w(x.g)}</button>`:""}</div>
+  return `<div class="gotr"><label class="grow"><input type="checkbox" data-got1="${i}" ${x.on?"checked":""}><span><b>${esc(showN(x.n))}</b>${x.on&&x.est?' <span class="pill warn">양 확인</span>':""}${x.on&&gotMeat(x)?' <span class="pill warn">부위 확인</span>':""}<br><small class="note">${esc(x.raw)}${x.won?` · ${x.won.toLocaleString()}원`:""}</small></span></label>${x.g?`<button class="mini" data-act="gotop" data-i="${i}" aria-expanded="${open}" aria-label="${esc(shortN(x.n))} 양 고치기">${many&&!x.mix?`${gTxt(Math.round(x.g1))} × ${x.q}`:w(x.g)}</button>`:""}</div>
 ${x.on&&open&&x.g?`<div class="opt">${x.est?`<span class="note">${esc(x.est)}.</span>`:""}<b>하나에 얼마나 들었나요?</b><div class="chips">${gotSizes(x).map(g=>chip(Math.abs(g-x.g1)<2,"gotsz",`data-i="${i}" data-g="${g}"`,w(g))).join("")}</div><div class="row"><span class="grow">직접 적기 <input class="field" style="width:6em" inputmode="numeric" data-gotw="${i}" value="${Math.round(x.g1)}" aria-label="하나의 무게(g)"> g</span>${stepper("gotq",`data-i="${i}"`,x.q,shortN(x.n)+" 개수","개")}</div><span class="note">모두 ${w(x.g)}</span></div>`:""}${x.on&&KIND[x.n]?`<div class="chips">${Object.keys(KIND[x.n]).map(k=>chip(false,"gotkd",`data-i="${i}" data-k="${esc(k)}"`,esc(kLab(x.n,k).replace(/\(.*\)/,"")))).join("")}</div>`:""}`;
 }
+// 못 알아본 상품에 이름을 적어 주면 그 이름으로 넣는다. 양은 원래 글자와 값에서 다시 읽는다
+function gotName(i,v){const x=SH.items[i];v=v.trim().slice(0,20);if(!x||!v)return;let n=gotId(v)||gotItems([{name:v,qty:1}])[0]?.n;if(!n)return toast("식단에 쓰는 재료 이름이 아닙니다. 냉장고에서 직접 넣어 주세요.");
+  const z=sizeOf(x.raw,n,!!SH.pic,x.won?x.won/x.q:0);x.n=n;x.on=1;x.g1=z.g;x.g=z.g*x.q;x.est=z.est;x.chk=1;SH.miss=SH.miss.filter(m=>bn(m.n)!==bn(n));keepTop();toast(jo(shortN(n),"을","를")+" 넣었습니다.")}
 const gotSet=(i,g,q)=>{const x=SH.items[i];if(!x)return;if(g>0)x.g1=Math.min(30000,g);if(q)x.q=q;x.g=Math.round(x.g1*x.q);x.op=1;if(x.est)x.chk=1;x.est="";x.mix=0;keepTop()};
 const GOTSHEET={
   got(){
     const o=SH,now=today(),D=[...Array(6)].map((_,i)=>addDays(now,i)),A1=o.items.map((x,i)=>[x,i]),Y=A1.filter(([x])=>x.n),N=A1.filter(([x])=>!x.n),n=Y.filter(([x])=>x.on).length;if(!D.includes(o.due))D.push(o.due);
     return `<div class="row"><h2 class="grow">${o.fit?"있는 재료로 식단 맞추기":`산 것 ${n}가지`}</h2><button data-act="close">닫기</button></div>${o.old.length?'<p class="note">전에 적어 둔 주문을 이걸로 바꿉니다.</p>':""}
 ${o.fit?`<p class="note">꼭 필요한 재료가 없는 메뉴만 바꿉니다. 조금 모자란 메뉴는 양을 줄이고, 곁들이 재료가 없으면 빼고 만들게 적어 둡니다.</p><div class="opt"><b>언제까지 맞출까요?</b><div class="chips">${o.ends.map(d=>chip(o.to===d,"gotto",`data-d="${d}"`,dayW(d)+"까지")).join("")}</div></div>`:`<div class="opt"><b>언제 오나요?</b><div class="chips">${D.map(d=>chip(o.due===d,"gotdue",`data-d="${d}"`,d===now?"벌써 받았어요":diff(d,now)===1?`내일 ${W[dow(d)]}`:`${W[dow(d)]} ${+d.slice(8)}`)).join("")}</div></div>`}
-${(K=>K.length?`<div class="opt"><b>양을 확인해 주세요 (${K.length}가지)</b><span class="note">영수증에서 또렷이 읽지 못해 어림한 것입니다. 맞는 양을 누르세요. 그대로 맞으면 두어도 됩니다.</span></div><div class="card">${K.map(([x,i])=>gotRow(x,i)).join("")}</div>`:"")(o.fit?[]:Y.filter(([x])=>x.on&&(x.est||x.chk)))}
+${(K=>K.length?`<div class="opt"><b>확인해 주세요 (${K.length}가지)</b><span class="note">또렷이 읽지 못해 어림한 양이나, 부위를 모르는 고기입니다. 맞는 것을 누르세요. 그대로 맞으면 두어도 됩니다.</span></div><div class="card">${K.map(([x,i])=>gotRow(x,i)).join("")}</div>`:"")(o.fit?[]:Y.filter(gotAsk))}
 ${o.miss.length?`<div class="opt"><b>${o.fit?"냉장고에 안 적혀 있는 것":"목록에 있었는데 안 산 것"}</b><span class="note">집에 있으면 누르세요. 안 누르면 없는 것으로 보고 메뉴를 맞춥니다.</span><div class="chips">${o.miss.map(m=>chip(o.home.includes(m.n),"gothome",`data-n="${esc(m.n)}"`,esc(shortN(m.n)))).join("")}</div></div>`:""}
 <button class="primary" data-act="gotok" ${(n||o.fit)&&!o.busy?"":"disabled"}>${o.busy?"식단을 맞추는 중":o.fit?"식단 맞추기":"반영하고 식단 맞추기"}</button>${o.fit?"":`
 <div class="opt"><b>읽은 상품</b><span class="note">안 산 것은 체크를 빼고, 양이 다르면 양을 눌러 고치세요.</span></div>
-<div class="card">${Y.filter(([x])=>!(x.on&&(x.est||x.chk))).map(([x,i])=>gotRow(x,i)).join("")}</div>
-${NA?.askShots&&o.pic?'<button data-act="gotask">많이 틀렸으면 Claude에게 다시 읽히기</button>':""}<div class="row"><input class="field grow" id="got-name" style="width:auto" placeholder="빠진 것 적기 (예: 두부)" autocomplete="off" aria-label="빠진 것 이름"><button data-act="gotadd">추가</button></div>${N.length?`<p class="note">못 알아보았거나 식단에 안 쓰는 것이라 뺐습니다: ${N.map(([x])=>esc(x.raw)).join(", ")}</p>`:""}`}`;
+<div class="card">${Y.filter(y=>!gotAsk(y)).map(([x,i])=>gotRow(x,i)).join("")}</div>
+${NA?.askShots&&o.pic?'<button data-act="gotask">많이 틀렸으면 Claude에게 다시 읽히기</button>':""}<div class="row"><input class="field grow" id="got-name" style="width:auto" placeholder="빠진 것 적기 (예: 두부)" autocomplete="off" aria-label="빠진 것 이름"><button data-act="gotadd">추가</button></div>${N.length?`<div class="opt"><b>못 알아본 상품 ${N.length}가지</b><span class="note">식단에 쓸 재료면 이름을 적어 주세요. 아니면 그냥 두세요.</span>${N.map(([x,i])=>`<div class="row"><span class="grow">${esc(x.raw)}${x.won?` <small class="note">${x.won.toLocaleString()}원</small>`:""}</span><input class="field" style="width:8em" data-gotn="${i}" placeholder="예: 꼬막" autocomplete="off" aria-label="${esc(x.raw)}의 이름"></div>`).join("")}</div>`:""}`}`;
   },
   gotdone(){
     const o=SH,r=o.res;
@@ -407,7 +415,7 @@ const GOTACT={
   gotdue(e){SH.due=e.dataset.d;drawSheet()},gothome(e){SH.home=flip(SH.home,e.dataset.n);drawSheet()},gotok(){if(SH.busy)return;SH.busy=1;drawSheet();setTimeout(()=>{if(SH?.t==="got")gotDo()},60)},
   gotop(e){const x=SH.items[+e.dataset.i];x.op=!(x.op??!!(x.on&&x.est));keepTop()},gotsz(e){gotSet(+e.dataset.i,+e.dataset.g)},gotq(e){const x=SH.items[+e.dataset.i];gotSet(+e.dataset.i,0,Math.max(1,Math.min(30,x.q+ +e.dataset.d)))},
   gotadd(){const v=$("got-name").value.trim().slice(0,30);if(!v)return toast("이름을 먼저 적어 주세요.");const [x]=gotItems([{name:v,qty:1}]);if(!x?.n)return toast("식단에 쓰는 재료가 아닙니다. 냉장고에서 직접 넣어 주세요.");const o=SH.items.find(y=>y.n===x.n);if(o)o.on=1;else SH.items.push(x);SH.miss=SH.miss.filter(m=>bn(m.n)!==bn(x.n));keepTop();toast(jo(shortN(x.n),"을","를")+" 더했습니다.")},
-  gotkd(e){const x=SH.items[+e.dataset.i];x.n=x.n+"#"+e.dataset.k;keepTop()},
+  gotkd(e){const x=SH.items[+e.dataset.i];x.chk=1;x.n=x.n+"#"+e.dataset.k;keepTop()},
   gotsee(){closeSheet();goTab(0)},gotback(){const f=gotUndo;gotUndo=null;if(!f)return closeSheet();const sh=f();openSheet({...sh,again:1});toast("식단과 주문을 되돌렸습니다. 고쳐서 다시 할 수 있습니다.")},
   gotask(){const p=SH.pic;openSheet({t:"photo",m:"order",items:[],raw:[],pics:p});if(AI.on())gotShots(p.length);else A.seeapp()},
   gotpic(){openSheet({t:"photo",m:"order",items:[],raw:[]});if(NA)NA.photoFrom(false,0)},

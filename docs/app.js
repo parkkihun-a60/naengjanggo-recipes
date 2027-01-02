@@ -49,7 +49,7 @@ const saveR=x=>x.pack?setPack(x.id,false):put("recipes/"+x.id,{id:x.id,json:JSON
 // 미리 모아 둔 유튜버 요리. 앱 파일에 들어 있어 저장소에는 지운 것만 적는다
 function setPack(id,off){S.packOff=(S.packOff||[]).filter(x=>x!==id);if(off)S.packOff.push(id);saveS()}
 const dropR=x=>x.pack?setPack(x.id,true):put("recipes/"+x.id,null);
-const APPV=95,APPN="1.94";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
+const APPV=96,APPN="1.95";let netApp=null;   // 만들 때 AndroidManifest의 번호와 같게
 let netCare=[],netN=0,netV=0;
 const learnAll=()=>relearn(RC.filter(x=>x.r).map(x=>x.r),[...(S.set.care||[]),...netCare]);
 // 받아 온 파일은 글과 숫자만, 정해진 꼴로만 쓴다. 이미 있는 요리·재료 값은 바꾸지 않는다
@@ -1149,7 +1149,7 @@ ${r?`<button class="${due?"primary":""}" data-act="cook" data-n="${esc(e.r)}" da
   },
   bbad(){return `<div class="row"><h2 class="grow">${esc(SH.n)}, 이렇게 하세요</h2><button data-act="close">닫기</button></div><div class="card"><p><b>${BWARN}</b></p></div><p>입 둘레 발진, 두드러기, 구토, 설사 정도라면 ${esc(jo(SH.n,"은","는"))} 그만 먹이고, 사진과 먹은 시각을 적어 소아청소년과에 보이세요.</p><p class="note">앱에서는 ${esc(jo(SH.n,"을","를"))} 뺐습니다. 다음 새 재료는 사흘 쉬고 넣습니다. 진료 전에는 다시 먹이지 마세요.</p>`},
   mall(){const t=tripList().find(t=>t.pre===SH.p),n=t?cartOf(t).left.length+cartOf(t).miss.length:0;return SH.ok?`<div class="row"><h2 class="grow">${stN()}에 한꺼번에 담기</h2><button data-act="close">닫기</button></div><p style="margin:0">앱이 ${stN()} 창을 열어 <b>${n}가지</b>를 하나씩 찾아 장바구니에 담습니다. ${Math.max(1,Math.round(n*((AI.on()?9:6)+(stK()==="kurly"?3:0))*(mallFor().includes("org")?1.5:1)/60))}분쯤 걸리고, 그동안 이 화면을 켜 두세요.</p>
-<div class="card">${[[`${SHOP[stK()]?.dawn||"새벽배송"}에 없으면`,"",[["ask","찾아보고 물어보기"],...(SHOP[stK()]?.day?[["day","주간배송으로 바로 담기"]]:[]),["no","안 찾기"]].map(([v,x])=>chip(altOf()===v,"mallday",`data-v="${v}"`,x)).join("")]].map(([a,b,c])=>`<div class="opt"><b>${a}</b><div class="chips">${c}</div></div>`).join("")}<div class="opt"><b>어떤 것을 고를까</b><span class="note">여러 개를 골라도 됩니다. 먼저 누른 것을 더 중요하게 봅니다.${stK()==="kurly"?" 컬리는 별점이 없어 별점 기준은 빠집니다.":""}</span><div class="chips">${Object.keys(MPREF).filter(k=>k!=="star"||stK()!=="kurly").map(k=>{const i=mallFor().indexOf(k);return chip(i>=0,"mallfor",`data-v="${k}"`,(i>=0&&mallFor().length>1?`<b>${i+1}</b> `:"")+MPREF[k][0])}).join("")}</div>${mallFor().includes("org")?`<p class="note">친환경 상품부터 찾고, 없으면 일반 상품을 담습니다. 두 번 찾는 재료가 있어 조금 더 걸립니다.</p>`:mallFor().length?"":`<p class="note">고르지 않으면 싸고 후기 많은 것을 담습니다.</p>`}</div><p class="note">${AI.on()?"상품은 Claude가 양과 위의 기준을 보고 고릅니다.":"상품은 앱의 셈으로 고릅니다. 설정에서 AI 열쇠를 넣으면 더 알맞게 고릅니다."}</p></div>
+<div class="card">${[[`${SHOP[stK()]?.dawn||"새벽배송"}에 없으면`,"",[["ask","찾아보고 물어보기"],...(SHOP[stK()]?.day?[["day","주간배송으로 바로 담기"]]:[]),["no","안 찾기"]].map(([v,x])=>chip(altOf()===v,"mallday",`data-v="${v}"`,x)).join("")]].map(([a,b,c])=>`<div class="opt"><b>${a}</b><div class="chips">${c}</div></div>`).join("")}<div class="opt"><b>어떤 것을 고를까</b><span class="note">누른 차례가 순위입니다. 1번에서 차이가 나면 1번대로 고르고, 비슷할 때 2번을 봅니다. 바꾸려면 다시 눌러 끄고 원하는 차례로 누르세요.${stK()==="kurly"?" 컬리는 별점이 없어 별점 기준은 빠집니다.":""}</span><div class="chips">${Object.keys(MPREF).filter(k=>k!=="star"||stK()!=="kurly").map(k=>{const i=mallFor().indexOf(k);return chip(i>=0,"mallfor",`data-v="${k}"`,(i>=0&&mallFor().length>1?`<b>${i+1}</b> `:"")+MPREF[k][0])}).join("")}</div>${mallFor().includes("org")?`<p class="note">친환경 상품부터 찾고, 없으면 일반 상품을 담습니다. 두 번 찾는 재료가 있어 조금 더 걸립니다.</p>`:mallFor().length?"":`<p class="note">고르지 않으면 싸고 후기 많은 것을 담습니다.</p>`}</div><p class="note">${AI.on()?"상품은 Claude가 양과 위의 기준을 보고 고릅니다.":"상품은 앱의 셈으로 고릅니다. 설정에서 AI 열쇠를 넣으면 더 알맞게 고릅니다."}</p></div>
 ${S.mall||n<5?"":`<button class="primary" data-act="mallgo" data-few="3" data-p="${esc(SH.p)}">먼저 3가지만 담아 보기</button>`}<button class="${S.mall||n<5?"primary":""}" data-act="mallgo" data-p="${esc(SH.p)}">${n}가지 모두 담기</button><p class="note">처음에는 ${stN()} 로그인이 한 번 필요합니다. ${stN()} 앱에 로그인돼 있어도 앱끼리는 나눠 쓸 수 없습니다. 결제는 하지 않습니다.</p><button class="mini" data-act="mallout">이 앱에 남은 쓱·컬리 로그인 지우기</button>`:mallSheet()},
   gone(){
     const N=S.set.people,now=today(),D=[...Array(21)].map((_,i)=>addDays(now,i)),wk=SH.wk,ks=wk?[]:SH.d.flatMap(d=>SH.m.map(m=>d+m)),nm=SH.p.map(i=>N.find(p=>p.id===i)?.name).filter(Boolean),ready=SH.p.length&&SH.m.length&&(wk?SH.w.length:SH.d.length);
@@ -1649,14 +1649,14 @@ const A={
   store(e){S.set.store=e.dataset.v;saveS();renderShop()},
   order(e){const t=tripList().find(t=>t.pre===e.dataset.p);if(!t)return;const B=t.s.buy.filter(x=>!x.ev&&(S.checks[t.pre+x.name]||!S.checks["#"+t.pre+x.name])),c=B.filter(x=>S.checks[t.pre+x.name]),now=today();if(!B.length)return toast("주문할 재료가 없습니다.");
     const ML1=S.mall?.pre===t.pre?S.mall.log:[],lg=x=>ML1.find(l=>l.n===x.name&&l.st!=="miss"),hw=x=>c.includes(x)&&lg(x)?.how||"";
-    const it=x=>{const b=buyOf(x),l=lg(x)?.st==="in"&&lg(x);if(l){const g=(l.g1||0)*l.q;if(g>b.g*.3&&g<b.g*5)b.g=Math.round(g);else if(g)return b;b.pw=b.won=Math.round(l.p*l.q);if(!g||l.p!==l.p0||l.how==="post")b.nl=1}return b};
+    const it=x=>{const b=buyOf(x),l=lg(x)?.st==="in"&&lg(x);if(l){const g=(l.g1||0)*l.q;if(g>b.g*.3&&g<b.g*5)b.g=Math.round(g);else if(g)return b;b.pw=b.won=Math.round(l.p*l.q);b.raw=l.name;if(!g||l.p!==l.p0||l.how==="post")b.nl=1}return b};
     const due=k=>{if(k==="post")return addDays(now,3);const w=ML1.filter(l=>l.how==="day").map(l=>l.when||"")[0]||"",d=addDays(S.mall?.at||now,/모레/.test(w)?2:/내일/.test(w)?1:0);return d<now?now:d};
     const G=["","day","post"].map(k=>({k,x:B.filter(x=>hw(x)===k)})).filter(g=>g.k?g.x.length:g.x.some(x=>c.includes(x))||!c.length);
     const S1=G.map((g,i)=>({t:"order",p:t.pre,from:t.from,how:g.k,many:G.length>1,items:(i||g.k?g.x.filter(x=>c.includes(x)):g.x).map(it),off:c.length?g.x.filter(x=>!c.includes(x)).map(x=>x.name):[],due:g.k?due(g.k):t.day>now?t.day:addDays(now,1)}));
     if(S1[0].how)S1[0].off=[];openSheet({...S1[0],next:S1.slice(1)})},
   ordedit(e){const o=S.orders.find(o=>o.id===e.dataset.id);if(o)openSheet({t:"order",id:o.id,items:o.items,off:[],due:o.due,paid:o.paid||""})},
   orddue(e){SH.due=e.dataset.d;drawSheet()},ordoff(e){SH.gone=flip(SH.gone,e.dataset.n);SH.off=flip(SH.off,e.dataset.n);drawSheet()},
-  ordok(){const SH0=SH,on=SH.items.filter(i=>!SH.off.includes(i.n)),d=SH.due;if(!on.length)return;xbuyOff(on);
+  ordok(){const SH0=SH,on=SH.items.filter(i=>!SH.off.includes(i.n)),d=SH.due;if(!on.length)return;xbuyOff(on);if(!SH.id)for(const i of on)if(i.raw)bhAdd(i.n,i.raw);
     const paid=Math.round(+String($("ord-paid")?.value||"").replace(/[^0-9]/g,""))||0,o0=SH.id&&S.orders.find(o=>o.id===SH.id),lp=paid&&paid!==o0?.paid||!SH.id?learnPaid(o0?on.map(i=>({...i,pw:0})):on,paid,o0?.st||stN()):[0,0];
     if(SH.id){const o=S.orders.find(o=>o.id===SH.id);if(o){o.due=d;o.items=on;if(paid)o.paid=paid;else delete o.paid}}
     else{lockFit(S.plan,S.set,FSA(),recs(),today(),SH.from,1);if(S.mall?.led?.[stK()])S.mall={...S.mall,led:{...S.mall.led,[stK()]:S.mall.led[stK()].filter(l=>!((l.pre===undefined||l.pre===SH.p)&&on.some(i=>i.n===l.n)))}};S.orders.push({id:newId("o"),st:stN(),at:today(),due:d,tr:SH.from,items:on,...(paid?{paid}:{})});for(const i of SH.items){delete S.checks[SH.p+i.n];delete S.checks["~"+SH.p+i.n]}if(S.mall?.pre===SH.p)S.mall={...S.mall,pre:"-"}}
@@ -1897,6 +1897,7 @@ document.addEventListener("change",e=>{
   else if(d.rng){if(/^\d{4}-\d\d-\d\d$/.test(t.value)){const R=S.set.rng,v=t.value;d.rng==="from"?setRng(v,v>R.to?addDays(v,diff(R.to,R.from)):R.to):setRng(R.from,v)}}
   else if(d.ck){if(t.checked){S.checks[d.ck]=1;delete S.checks["~"+d.ck]}else delete S.checks[d.ck];saveS();renderShop()}
   else if(d.shot){const a=[...t.files];t.value="";if(a.length)webShots(a,d.shot)}
+  else if(d.gotn)gotName(+d.gotn,t.value);
   else if(d.gotw){const g=Math.round(+t.value.replace(/[^\d.]/g,""));if(g>0)gotSet(+d.gotw,g);else keepTop()}
   else if(d.got1){SH.items[+d.got1].on=t.checked?1:0;keepTop()}
   else if(d.got){CK.got[d.got]=t.checked}

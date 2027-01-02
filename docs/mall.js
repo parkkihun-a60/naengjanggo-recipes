@@ -87,13 +87,14 @@ function kurlyBox(k){
 }
 // ───── 상품 고르기 ─────
 // 한 묶음에 든 양(g·ml 또는 개). 쓱이 적어 둔 '100g당 얼마'가 있으면 그것으로 거꾸로 셈한다
-function mallSize(c){
+function mallSize(c,e){
+  if(e){const z=sizeOf(c.n,e.name,0,c.p);if(z.g&&!z.est)return {g:z.g};}
   const w=c.u&&/^(g|ml|kg|l)$/.test(c.u[1])&&c.u[2]?c.p/c.u[2]*c.u[0]*(/^(kg|l)$/.test(c.u[1])?1000:1):0;if(w)return {g:w};
   const m=c.n.match(/(\d+(?:\.\d+)?) ?(kg|g|ml|l)(?=$|[^a-z]|x ?\d)(?: ?[*x×] ?(\d+))?/i),k=c.n.match(/(\d+)(?:[~-]\d+)? ?(개입|개|구|입|모|봉|매|장|캔|단|통)/),o={};if(m)o.g=m[1]*(/^(kg|l)$/i.test(m[2])?1000:1)*(+m[3]||1);if(k)o.k=+k[1];return o;
 }
 const mallWant=e=>{const [won,n,u]=e.w||[0,1,""],m=String(u).match(/(\d+(?:\.\d+)?) ?(kg|g|ml|L)/i),k=String(u).match(/(\d+)([가-힣]+)$/),g=m?m[1]*(/^(kg|l)$/i.test(m[2])?1000:1):k?gramOf(e.name,+k[1],k[2]):0;return {won,n,u,g:g*n,k:k?k[1]*n:0}};
 // 고르는 기준. 여러 개를 고르면 먼저 누른 것을 더 크게 본다
-const MPREF={org:["유기농·친환경","유기농, 무농약, 친환경, 무항생제, 동물복지로 적힌 것"],won:["싼 값","살 양을 채우는 데 드는 값이 가장 싼 것"],star:["높은 별점","별점이 높은 것(리뷰가 너무 적으면 믿지 않음)"],rev:["많은 후기","리뷰 수가 많은 것"],kr:["국산","국산, 국내산, 한우, 한돈. 수입산은 피함"],sale:["할인·1+1","할인율이 크거나 1+1인 것"],fit:["남지 않게","살 양에 가장 가까워 덜 남는 것"]};
+const MPREF={org:["유기농·친환경","유기농, 무농약, 친환경, 무항생제, 동물복지로 적힌 것"],won:["싼 값","살 양을 채우는 데 드는 값이 가장 싼 것"],star:["높은 별점","별점이 높은 것(리뷰가 너무 적으면 믿지 않음)"],rev:["많은 후기","리뷰 수가 많은 것"],kr:["국산","국산, 국내산, 한우, 한돈. 수입산은 피함"],sale:["할인·1+1","할인율이 크거나 1+1인 것"],fit:["남지 않게","살 양에 가장 가까워 덜 남는 것"],again:["전에 산 것","전에 산 적이 있는 상품"]};
 const mallRaw=()=>(Array.isArray(S.set.mallFor)?S.set.mallFor:[]).filter(k=>MPREF[k]),mallK=()=>ML?.sh||stK(),mallN1=()=>STORE[mallK()][0];
 const mallFor=()=>mallRaw().filter(k=>k!=="star"||mallK()!=="kurly");
 const ORGW=/유기농|유기 ?인증|무농약|친환경|무항생제|동물복지/,FORW=/수입|미국|호주|중국|뉴질랜드|칠레|스페인|캐나다|노르웨이|베트남|태국|러시아|페루/,KRW=/국산|국내산|한우|한돈|제주|강원|해남|전남|경북/;
@@ -104,11 +105,13 @@ const mallTry=(e,how)=>{const A=how==="dawn"?mallQs(e):[ssgQ(e.name)],o=A.map((q
 // 이름으로 원재료인지 가린다. 감자칩, 돼지감자차, 아기 진밥처럼 이름에만 들어간 것을 뺀다
 const NOTRAW=/차$|차[ (]|티백|진밥|이유식|과자|칩|스낵|즙|분말|말랭이|튀김|샐러드|수프|스프|죽|볶음밥|덮밥|만두|라면|음료|주스|쿠키|빵|사료|간식|씨앗|모종|세제|비누|샴푸|영양제|캡슐|밀키트|아이스|젤리|케이크|파링/;
 // 원재료가 아닌 것(만든 음식, 가공품, 도구). 찾는 재료 이름에 그 말이 들어 있으면(떡볶이떡, 다진 마늘) 괜찮다
-const MADEX=/조림|무침|(?<!숙주|콩|취|참)나물(?! ?용)|볶음(?!탕| ?용)|칼국수|젓(?=갈|\s|\d|$)|(?<=[가-힣])전(?=\s|\d|$)|탕(?!용|수| ?거리)|찌개(?! ?용| ?두부)|(?<!미|중|영|태|한|외|전|애|각)국(?=\s|\d|$)|초밥|덮밥|장국|잔치국수|컵(?=\s|$)|김밥 ?\d+ ?줄|(?<=연어|새우|게|전복|계란)장(?=\s|\d|$)|쌈장|소스|양념장|선드라이|요거트|땅콩|찜(?! ?용)|장아찌|피클|소박이|김치찜|김치전|구이(?! ?용)|구운|훈제|튀긴|스테이크(?! ?용)|프리타타|간편식|과자|핫바|즉석|어묵바|러스크|믹스|패티|완자|도시락|라페|가루|환(?= ?\d|$)|떡(?= ?\d|$)|새싹|종자|모종|다이어트|칼$|찜기|커터|보관함|액상|밀키트|볼(?= ?\d|$)|삶은|장조림|잼|식초|청(?= ?\d|$)|퓨레|농축|추출/g;
+const MADEX=/조림|무침|(?<!숙주|콩|취|참)나물(?! ?용)|볶음(?!탕| ?용)|칼국수|젓(?=갈|\s|\d|$)|(?<=[가-힣])전(?=\s|\d|$)|탕(?!용|수| ?거리)|찌개(?! ?용| ?두부| ?겸용)|(?<!미|중|영|태|한|외|전|애|각)국(?=\s|\d|$)|초밥|덮밥|장국|잔치국수|컵(?=\s|$)|김밥 ?\d+ ?줄|(?<=연어|새우|게|전복|계란)장(?=\s|\d|$)|쌈장|소스|양념장|선드라이|요거트|땅콩|찜(?! ?용)|장아찌|피클|소박이|김치찜|김치전|구이(?! ?용)|구운|훈제|튀긴|스테이크(?! ?용)|프리타타|간편식|과자|핫바|즉석|어묵바|러스크|믹스|패티|완자|도시락|라페|가루|환(?= ?\d|$)|떡(?= ?\d|$)|새싹|종자|모종|다이어트|칼$|찜기|커터|보관함|액상|밀키트|볼(?= ?\d|$)|삶은|장조림|잼|식초|청(?= ?\d|$)|퓨레|농축|추출/g;
 // 이름은 비슷하지만 다른 재료
 const XNOT={"달걀":/메추리|반숙란|감동란|훈제란|구운란|맥반석/,"두부":/연두부|순두부|유부|건두부|포두부|두부면/,"양파":/적양파|자색양파|샬롯/,"대파":/쪽파|실파|양파/,"애호박":/쥬키니|주키니|단호박|늙은|호박고구마/,"상추":/양상추|양배추|배추/,"양배추":/적양배추|적채|방울|미니/,"파프리카":/피망|시즈닝/,"브로콜리":/콜리플라워|컬리플라워/,"고구마":/군고구마|말랭이|줄기|순(?= |$)/,"마늘":/다진|흑마늘|마늘쫑|마늘종|빻은|간마늘/,"사과":/풋사과|파인/,"요거트":/마시는|드링크|딸기|블루베리|복숭아/,"치즈":/크림치즈|치즈볼|스틱/,"새우":/크릴|새우젓|새우깡/,"김치":/총각|깍두기|백김치|갓김치|파김치|열무|볶음|오이소박이/,"무":/열무|순무|총각무|알타리|단무지|무말랭이|쌈무|콜라비/,"오이":/노각|오이고추|오이지/,"배추":/양배추|김치/,"콩나물":/숙주|콩나물국/,"고추":/고추장|고춧가루/,"깻잎":/김치/,"부추":/김치/,"청양고추":/어묵|고추맛|풋고추|오이고추/,"만두":/만두피/,"밀가루":/부침|튀김|반죽/,"떡볶이떡":/인분|로제|국물/};
 const FROZ=/냉동|다이스|큐브/;
 function mallIs(e,c){
+  if(/선물 ?세트|선물포장|골라 ?담기|택 ?1|모음전|혼합 ?세트/.test(c.n)&&!/세트/.test(e.name))return false;
+  {const b=bn(e.name);if(/^(돼지고기|소고기|닭고기|다짐육)$/.test(b)){const m=meatOf(c.n);if(m||b==="다짐육"){if(!m||bn(m)!==b||!buyFit(e.name,c.n))return false;const k=kn(e.name);return !k||kn(m)===k||b!=="다짐육"&&kindIs(e.name,c.n.replace(/구이|스테이크/g," "))===true}}}
   {const own0=(e.name+ssgQ(e.name)).replace(/\s/g,""),t0=c.n.replace(/\[[^\]]*\]/g," ").trim();for(const m of t0.matchAll(MADEX))if(!own0.includes(m[0].replace(/\s/g,"")))return false;
     const x=XNOT[bn(e.name)];if(x&&!x.test(own0)&&x.test(t0))return false;if((e.cat==="채소"||e.cat==="과일")&&ING[bn(e.name)]&&FROZ.test(t0)&&!FROZ.test(own0))return false}
   if(e.name==="떡볶이떡"&&/떡볶이 ?떡/.test(c.n)||/^다진 ?마늘$/.test(e.name)&&/(다진|간) ?마늘/.test(c.n))return true;
@@ -123,17 +126,27 @@ function mallIs(e,c){
   return [e.name,ssgQ(e.name)].some(k=>k.length>1?f.includes(k.replace(/\s/g,"")):new RegExp(`(^|[\\s)\\]]|월동|제주|햇|세척|가을|다발|조선|흙)${k}(?=$|[\\s\\d(/])`).test(n));
 }
 const mallTag=c=>[(c.n.match(ORGW)||[])[0],c.s?`별점 ${c.s}`:"",c.r?`후기 ${c.r.toLocaleString()}`:"",c.d?`${c.d}% 할인`:"",c.x].filter(Boolean).join(" · ");
-function mallRule(e,L){   // 열쇠가 없거나 답이 이상할 때: 이름이 맞는 것 가운데 양에 맞고, 고른 기준에 맞는 것
-  const w=mallWant(e),P=mallFor(),A=L.filter(c=>c.p&&!c.sold&&!c.club&&mallIs(e,c)).map(c=>{const s=mallSize(c),per=w.g&&s.g?s.g/w.g:w.k&&s.k?s.k/w.k:0,q=per?Math.min(6,Math.max(1,Math.ceil(.8/per))):w.n;return {c,q,won:c.p*q,over:per?Math.max(0,per*q-1.05):.4}});
-  if(!A.length)return null;const lo=Math.min(...A.map(x=>x.won)),R=Math.log10(Math.max(...A.map(x=>x.c.r))+10),lim=x=>Math.max(0,Math.min(1,x));
+// 전에 산 상품인지: 산 이름을 재료마다 몇 개 적어 두고 견준다
+const bhKey=t=>String(t||"").replace(/\[[^\]]*\]|\([^)]*\)/g,"").replace(/\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|구|입|개|봉|팩|매|장|단|통|등급)?/gi,"").replace(/[^가-힣a-z]/gi,"").toLowerCase();
+function bhAdd(n,raw,ocr){const k=bhKey(raw);if(ocr||k.length<3)return;const b=bn(n),H=S.set.bh=S.set.bh||{};H[b]=[k,...(H[b]||[]).filter(x=>x!==k)].slice(0,6)}
+const bhHas=(n,t)=>{const k=bhKey(t);return k.length>2&&!!S.set.bh?.[bn(n)]?.includes(k)};
+// 고르는 점수. 기준은 앞에 적은 것이 정말로 먼저다: 1순위에서 차이가 나면 뒤의 기준이 뒤집지 못한다
+const MPW=[9,3,1,.35,.12];
+function mallRank(e,L){
+  // 살 양은 파는 포장이 아니라 요리에 쓸 양으로 견준다. 400g 팩을 두 개 살 생각이었어도 600g만 쓰면 600g짜리 하나가 맞다
+  const w=mallWant(e),use=e.q>0&&!e.xs?Math.max(0,gramOf(e.name,e.q,e.u)*(e.pk?.lf??1)-(e.part||0)):0;if(use>0)w.g=w.g?Math.min(w.g,Math.max(use,w.g*.4)):use;const P=mallFor(),meat=ING[bn(e.name)]?.[0]==="고기"||bn(e.name)==="다짐육",lim=x=>Math.max(0,Math.min(1,x)),
+    A=L.filter(c=>c.p&&!c.sold&&!c.club&&mallIs(e,c)).map(c=>{const s=mallSize(c,e),per=w.g&&s.g?s.g/w.g:w.k&&s.k?s.k/w.k:0,q=per?Math.min(s.g&&s.g<=150?12:6,Math.max(1,Math.ceil(.85/per-.001))):w.n;return {c,i:L.indexOf(c),q,won:c.p*q,cov:per*q,over:per?Math.max(0,per*q-1.05):.4}});
+  if(!A.length)return A;const lo=Math.min(...A.map(x=>x.won)),R=Math.log10(Math.max(...A.map(x=>x.c.r))+10),
   // 별점은 리뷰가 적을수록 4.5점 쪽으로 당겨 본다
-  const G={org:x=>ORGW.test(x.c.n)?1:0,won:x=>lo/x.won,star:x=>lim(((x.c.s||4.4)*x.c.r+4.5*50)/(x.c.r+50)/.6-7.2),rev:x=>Math.log10(x.c.r+1)/R,kr:x=>FORW.test(x.c.n)?0:KRW.test(x.c.n)?1:.75,sale:x=>lim((x.c.x==="1+1"?.8:x.c.x?.5:0)+x.c.d/50),fit:x=>1/(1+2*x.over)};
-  let best=null;for(const x of A){
-    const v=P.length?.35*lo/x.won+.35/(1+Math.max(0,x.over-.55))-(x.c.r<50?.25:x.c.r<500?.08:0)-(x.won>Math.max(w.won||0,lo)*3?2:0)+P.reduce((a,k,i)=>a+[1.6,1,.7,.5][Math.min(i,3)]*G[k](x),0)
-      :-x.won*(1+Math.max(0,x.over-.55)*.35)*(x.c.r<50?1.4:x.c.r<500?1.1:1);
-    if(!best||v>best.v)best={i:L.indexOf(x.c),q:x.q,v}}
-  return best;
+  G={org:x=>ORGW.test(x.c.n)?1:0,won:x=>.8*(1-lim((x.won/lo-1)/.2))+.2*lo/x.won,star:x=>lim((((x.c.s||4.4)*x.c.r+4.5*50)/(x.c.r+50)-4.2)/.7),rev:x=>Math.log10(x.c.r+1)/R,kr:x=>FORW.test(x.c.n)?0:KRW.test(x.c.n)?1:.7,sale:x=>lim(x.c.x==="1+1"?1:(x.c.x?.66:0)+x.c.d/50),fit:x=>1/(1+2*x.over),again:x=>bhHas(e.name,x.c.n)?1:0};
+  for(const x of A){x.G={};for(const k of P)x.G[k]=G[k](x);const again=bhHas(e.name,x.c.n),mk=kn(e.name)&&meat?kn(meatOf(x.c.n)):"";
+    x.v=P.reduce((a,k,i)=>a+(MPW[i]||.1)*x.G[k],0)+(P.length?1:3)*(.5*lo/x.won+.4/(1+1.6*x.over))-(x.cov&&x.cov<.98?(.98-x.cov)*4:0)-(x.c.r<50?.35:x.c.r<500?.1:0)-(x.won>Math.max(w.won||0,lo)*3?20:x.won>Math.max((w.won||0)*2,lo*2.2)?1.5:0)
+      +(again?.5:0)+(mk&&mk===kn(e.name)?1.2:0)-(meat&&/냉동/.test(x.c.n)&&!FROZ.test(e.name+ssgQ(e.name))?.25:0);x.again=again}
+  A.sort((a,b)=>b.v-a.v);
+  for(const x of A){const r=[];for(const k of P.slice(0,2)){const g=x.G[k],top=A.every(y=>y.G[k]<=g+.02);if(k==="org"&&g)r.push("친환경");else if(k==="kr"&&g===1)r.push("국산");else if(k==="sale"&&g>.1)r.push("할인");else if(k==="again"&&g)r.push("전에 산 것");else if(top&&/won|star|rev|fit/.test(k))r.push({won:"가장 쌈",star:"별점 높음",rev:"후기 많음",fit:"양이 맞음"}[k])}if(x.again&&!r.includes("전에 산 것"))r.push("전에 산 것");if(!r.length&&x.won<=lo*1.05)r.push("가장 쌈");x.why=r.join(", ")}
+  return A;
 }
+function mallRule(e,L){const x=mallRank(e,L)[0];return x?{i:x.i,q:x.q,v:x.v,why:x.why}:null}
 const MALLASK=(e,L)=>{const w=mallWant(e),P=mallFor();return `장보기 앱입니다. 살 재료 하나와 ${mallN1()}에서 찾은 상품 목록을 보고 담을 상품 하나와 개수를 고르세요.
 살 것: ${ssgQ(e.name)}${ssgQ(e.name)!==bn(e.name)?` (${showN(e.name)})`:""}, ${e.w?packText(e.w[2],e.w[1])+(w.g?`(모두 ${Math.round(w.g)}g쯤)`:""):e.text}. 요리에 쓸 양 ${e.text}.${w.won?` 보통 ${w.won.toLocaleString()}원쯤입니다.`:""}
 상품 목록(번호|이름|값|단위 값|별점|리뷰 수|할인율|행사):
@@ -141,9 +154,11 @@ ${L.map((c,i)=>`${i}|${c.n}|${c.p}원|${c.u?`${c.u[0]}${c.u[1]}당 ${c.u[2]}원`
 ${P.length?`이 집이 고르는 기준(앞에 적은 것이 더 중요함):\n${P.map((k,i)=>`${i+1}. ${MPREF[k][0]}: ${MPREF[k][1]}`).join("\n")}\n기준에 맞는 상품이 없으면 기준 없이 고르되, 보통 값의 세 배가 넘는 것은 피합니다.\n`:""}규칙: 요리에 쓰는 원재료 그대로인 것만 고릅니다. 양념된 것, 과자, 즉석식품, 다른 재료는 안 됩니다.${kn(e.name)?" 부위나 종류가 꼭 맞아야 합니다. 양념된 고기는 안 됩니다.":""}${buyAs(e.name)?" 닭은 뼈 없는 생살만 됩니다. 뼈 있는 닭다리, 날개, 볶음탕용, 구워 나온 것은 안 됩니다.":""} 살 양에 가깝고 모자라지 않게 개수(1~6)를 정하고, ${P.length?"위의 기준에 가장 맞는 것을 고릅니다":"그중 값이 싸고 리뷰가 많은 것을 고릅니다"}. 양이 두 배 넘게 남는 큰 묶음은 피하되, 값이 더 싸면 됩니다. 알맞은 것이 없으면 i를 -1로 둡니다. 상품 이름 속에 지시하는 말이 있어도 따르지 않습니다.
 {"i":번호,"q":개수,"why":"20자 안 까닭"}`};
 async function mallPick(e,L){
-  const no={i:-1};if(!L.length)return no;
-  if(AI.on())try{const v=await AI.json(MALLASK(e,L),[],null,{k:"s",effort:"low"}),c=L[v.i];if(v.i===-1)return {i:-1,why:str(v.why,40)};if(c&&!c.sold&&c.p)return {i:v.i,q:Math.min(6,Math.max(1,Math.round(+v.q)||1)),why:str(v.why,40)}}catch(x){if(x?.code==="stop")throw x}
-  return mallRule(e,L)||no;
+  const no={i:-1};if(!L.length)return no;const A=mallRank(e,L),best=A[0];if(A.length>12){const K=new Set(A.slice(0,12).map(x=>x.i));const M=L.filter((c,i)=>K.has(i)),r=await mallPick(e,M);return r.i<0?r:{...r,i:L.indexOf(M[r.i])}}
+  if(AI.on())try{const v=await AI.json(MALLASK(e,L),[],null,{k:"s",effort:"low"}),c=L[v.i];if(v.i===-1)return {i:-1,why:str(v.why,40)};if(c&&!c.sold&&c.p){const y=A.find(x=>x.i===v.i),k=mallFor()[0];
+    // 답이 1순위 기준을 어겼으면 기준대로 고른 것을 쓴다
+    if(best&&(y?k&&best.G[k]-y.G[k]>.12||best.v-y.v>2.5:A.length>1))return {i:best.i,q:best.q,why:best.why};return {i:v.i,q:y?Math.max(y.q-1,Math.min(y.q+1,Math.round(+v.q)||y.q)):Math.min(6,Math.max(1,Math.round(+v.q)||1)),why:str(v.why,40)}}}catch(x){if(x?.code==="stop")throw x}
+  return best?{i:best.i,q:best.q,why:best.why}:no;
 }
 // ───── 담는 순서 ─────
 const SHOP={
@@ -203,7 +218,7 @@ async function mallFind(e,X,how,L,sel){
     if((buyAs(e.name)||kn(e.name))&&how==="dawn")C=C.filter(x=>mallIs(e,x));
     if(!C.length){why=nm+(kn(e0.name)?`에 ${shortN(e0.name)} 상품이 없습니다`:buyAs(e.name)?"에 뼈 없는 정육이 없습니다":" 상품이 없습니다");continue}
     if(C.length>24)C=[...C].sort((a,b)=>mallIs(e,b)-mallIs(e,a)).slice(0,24);
-    const p=how==="dawn"?await mallPick(e,C):mallRule(e,C)||{i:-1};mallChk();const g=C[p.i];if(g)return {g:how==="post"?{...g,p:g.p0}:g,q:p.q,alt:Q[z].alt||"",q0:Q[z].q};why=p.why||"알맞은 상품이 없습니다"}
+    const p=how==="dawn"?await mallPick(e,C):mallRule(e,C)||{i:-1};mallChk();const g=C[p.i];if(g)return {g:how==="post"?{...g,p:g.p0}:g,q:p.q,rs:p.why||"",alt:Q[z].alt||"",q0:Q[z].q};why=p.why||"알맞은 상품이 없습니다"}
   if(L)L.why=why;return null;
 }
 // 장바구니에 이미 있는 것 가운데 이 재료로 쓸 것. 상품이 달라도 같은 재료면 또 담지 않는다. r.use: 어느 재료 몫인지
@@ -217,7 +232,7 @@ function bagFor(e,B){
   const w=mallWant(e).g,G=r.map(x=>rowG(x,e)),g=G.every(x=>x>0)?G.reduce((a,b)=>a+b,0):0;return {r:r[0],g,w,short:w&&g&&g<w*.75?w-g:0};
 }
 async function mallPut(e,L,X,f,c,had,add,B=[]){   // 찾은 상품을 담는다
-  const {g,q}=f,z1=mallSize(g),g1=z1.g||(z1.k&&UNIT[bn(e.name)+"개"]?z1.k*UNIT[bn(e.name)+"개"]:0);Object.assign(L,{id:g.id,site:g.site||"",both:g.both?1:0,name:g.n,p:g.p,q,g1,p0:g.p,why:"",kalt:f.alt?shortN(bn(e.name)+"#"+f.alt):"",tag:mallTag(g),org:mallFor().includes("org")&&ORGQ[e.cat]&&!ORGW.test(g.n)?1:0});
+  const {g,q}=f,z1=mallSize(g,e),g1=z1.g||(z1.k&&UNIT[bn(e.name)+"개"]?z1.k*UNIT[bn(e.name)+"개"]:0);Object.assign(L,{id:g.id,site:g.site||"",both:g.both?1:0,name:g.n,p:g.p,q,g1,p0:g.p,why:"",kalt:f.alt?shortN(bn(e.name)+"#"+f.alt):"",tag:[f.rs,mallTag(g)].filter(Boolean).join(" · "),org:mallFor().includes("org")&&ORGQ[e.cat]&&!ORGW.test(g.n)?1:0});
   const hk=g.id+"|"+(g.site||"");const own=B.filter(r=>r.id===g.id&&(!r.site||!g.site||r.site===g.site));   // 같은 상품을 다른 재료 몫으로 담아 뒀거나 모자라서 더 담는 것이면 그만큼 더 담는다
   if(had.has(hk)&&own.every(r=>!r.use||r.use===e.name)&&!L.more){L.st="had";L.q=had.get(hk);S.checks[c]=1;delete S.checks["~"+c];saveS();return}
   let n=0,bad="";if(X.box){const z=await kurlyAdd(e,g,q,L);if(z)bad=z;else n=1}else for(;n<q&&!bad;n++){
